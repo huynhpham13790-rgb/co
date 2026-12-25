@@ -152,14 +152,14 @@
    ]
   },
   {
-   "id": "OKBitBtn",
+   "id": "ApplyBitBtn",
    "kind": "button",
-   "x": 264,
+   "x": 72,
    "y": 448,
    "w": 89,
    "h": 25,
-   "text": "&OK",
-   "glyph": "OKBitBtn"
+   "text": "&Apply",
+   "glyph": "ApplyBitBtn"
   },
   {
    "id": "CancelBitBtn",
@@ -172,14 +172,14 @@
    "glyph": "CancelBitBtn"
   },
   {
-   "id": "ApplyBitBtn",
+   "id": "OKBitBtn",
    "kind": "button",
-   "x": 72,
+   "x": 264,
    "y": 448,
    "w": 89,
    "h": 25,
-   "text": "&Apply",
-   "glyph": "ApplyBitBtn"
+   "text": "&OK",
+   "glyph": "OKBitBtn"
   },
   {
    "id": "GroupBox1",
@@ -245,15 +245,6 @@
        "text": "NVT error timeout (ms)"
       },
       {
-       "id": "NVTErrorTimeoutCSpinEdit",
-       "kind": "edit",
-       "x": 8,
-       "y": 88,
-       "w": 145,
-       "h": 22,
-       "text": "2000"
-      },
-      {
        "id": "NVTMaxLengthCSpinEdit",
        "kind": "edit",
        "x": 8,
@@ -261,6 +252,15 @@
        "w": 145,
        "h": 22,
        "text": "20"
+      },
+      {
+       "id": "NVTErrorTimeoutCSpinEdit",
+       "kind": "edit",
+       "x": 8,
+       "y": 88,
+       "w": 145,
+       "h": 22,
+       "text": "2000"
       }
      ]
     },

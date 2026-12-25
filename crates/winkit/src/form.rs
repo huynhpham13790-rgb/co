@@ -49,6 +49,8 @@ pub struct St {
     pub color: Option<Color32>,
     pub runs: Vec<(String, Color32)>,
     pub wrap: bool,
+    /// Văn bản để đọc: mở ra ở đầu trang thay vì cuộn theo dòng cuối.
+    pub from_top: bool,
     pub hint: String,
 }
 
@@ -60,6 +62,19 @@ pub enum Ev {
     Enter(String),
     Context(String, Pos2),
     DoubleClick(String),
+    /// Combobox vừa xổ xuống, kịp để nạp lại danh sách.
+    Open(String),
+}
+
+/// Menu chuột phải của ô nhập: ô nào, dài bao nhiêu, đang chọn đoạn nào.
+#[derive(Clone)]
+struct EditMenu {
+    id: Id,
+    len: usize,
+    range: Option<egui::text::CCursorRange>,
+    readonly: bool,
+    /// Việc cần làm ở khung hình sau, khi ô nhập đã lấy lại bàn phím.
+    run: Option<egui::Event>,
 }
 
 pub struct Form {
@@ -81,6 +96,13 @@ pub struct Form {
     pub bg: Color32,
     open_combo: Option<String>,
     prefix: String,
+    menu: crate::MenuState,
+    menu_for: Option<EditMenu>,
+    /// Đoạn đang chọn lúc vừa nhấn chuột phải; egui bỏ chọn ngay khi nhấn.
+    held: Option<(Id, egui::text::CCursorRange)>,
+    /// Ô có bàn phím trước khi một hộp thông báo che lên, và lúc đó form có đang nhận phím không.
+    kept: Option<Id>,
+    was_live: bool,
 }
 
 fn collect(c: &Ctl, st: &mut HashMap<String, St>) {
@@ -123,7 +145,7 @@ impl Form {
     pub fn from_ctl(root: Ctl, skin: Skin, icons: &str) -> Self {
         let mut st = HashMap::new();
         collect(&root, &mut st);
-        Form { prefix: format!("{icons}/{}", root.id), root, skin, icons: icons.into(), st, rects: HashMap::new(), focus_memo: None, live: true, page_colors: HashMap::new(), memo_font: skin::mono(13.0), font: skin::ui_font(), bg: skin::FACE, open_combo: None }
+        Form { prefix: format!("{icons}/{}", root.id), root, skin, icons: icons.into(), st, rects: HashMap::new(), focus_memo: None, live: true, page_colors: HashMap::new(), memo_font: skin::mono(13.0), font: skin::ui_font(), bg: skin::FACE, open_combo: None, menu: Default::default(), menu_for: None, held: None, kept: None, was_live: true }
     }
 
     pub fn size(&self) -> egui::Vec2 {
@@ -231,6 +253,16 @@ impl Form {
         let root = std::mem::take(&mut self.root);
         ui.painter().rect_filled(rect, 0.0, self.bg);
         let (dw, dh) = (rect.width() - root.w, rect.height() - root.h);
+        if live {
+            self.open_focus(ui.ctx(), &root);
+            self.run_edit_menu(ui.ctx());
+            // control không nhận chuột thì egui lấy mất bàn phím của nó; hộp che lên đóng rồi thì trả lại
+            let now = ui.ctx().memory(|m| m.focused());
+            if let (false, None, Some(id)) = (self.was_live, now, self.kept) {
+                ui.ctx().memory_mut(|m| m.request_focus(id));
+            }
+        }
+        self.was_live = live;
         self.children(ui, &root, rect.min, dw, dh, true, self.bg, &mut ev);
         // Enter bấm nút mặc định của hộp thoại, trừ khi vừa bấm nút khác
         if live && self.open_combo.is_none() && ui.input(|i| i.key_pressed(Key::Enter)) && !ev.iter().any(|e| matches!(e, Ev::Click(_))) {
@@ -240,7 +272,118 @@ impl Form {
         }
         self.root = root;
         self.combo_popup(ui, &mut ev);
+        self.edit_menu(ui.ctx());
+        if live {
+            self.kept = ui.ctx().memory(|m| m.focused());
+        }
         ev
+    }
+
+    /// Hộp thoại vừa mở thì con trỏ vào ô nhập đầu tiên và chọn hết chữ, như hộp thoại Windows.
+    fn open_focus(&self, ctx: &egui::Context, root: &Ctl) {
+        if ctx.viewport_id() == egui::ViewportId::ROOT {
+            return;
+        }
+        let (k, now) = (Id::unique(("form-open", &self.prefix, ctx.viewport_id())), ctx.cumulative_frame_nr_for(egui::ViewportId::ROOT));
+        let last = ctx.data_mut(|d| {
+            let l = d.get_temp::<u64>(k);
+            d.insert_temp(k, now);
+            l
+        });
+        if last.is_some_and(|l| l + 1 >= now) {
+            return;
+        }
+        match self.first(root, true) {
+            Some((id, Some(n))) => {
+                ctx.memory_mut(|m| m.request_focus(id));
+                select(ctx, id, 0, n);
+            }
+            // hộp không có nút mặc định thì nút đầu tiên nhận Enter
+            Some((id, None)) if self.default_button(root, true).is_none() => ctx.memory_mut(|m| m.request_focus(id)),
+            _ => {}
+        }
+    }
+    /// Control đầu tiên bấm được; là ô nhập thì kèm số ký tự.
+    fn first(&self, c: &Ctl, on: bool) -> Option<(Id, Option<usize>)> {
+        let st = self.st.get(&c.id);
+        if !on || st.is_some_and(|s| !s.visible || !s.enabled) {
+            return None;
+        }
+        let n = st.map_or(0, |s| s.text.chars().count());
+        match c.kind.as_str() {
+            "edit" if !c.readonly => return Some((self.wid(&c.id), Some(n))),
+            "combo" if c.editable => return Some((self.wid(&c.id).with("e"), Some(n))),
+            "button" | "check" | "radio" | "combo" | "list" => return Some((self.wid(&c.id), None)),
+            _ => {}
+        }
+        let cur = if c.kind == "pages" { Some(self.sel(&c.id)) } else { None };
+        c.children.iter().enumerate().filter(|(i, _)| cur.is_none_or(|k| k == *i)).find_map(|(_, k)| self.first(k, on))
+    }
+
+    fn edit_menu(&mut self, ctx: &egui::Context) {
+        let Some(m) = self.menu_for.clone().filter(|_| self.menu.is_open()) else { return };
+        let sel = m.range.is_some_and(|r| !r.is_empty());
+        let i = crate::MenuItem::new;
+        let items = [
+            i("undo", "Undo").on(!m.readonly),
+            crate::MenuItem::sep(),
+            i("cut", "Cut").on(sel && !m.readonly),
+            i("copy", "Copy").on(sel),
+            i("paste", "Paste").on(!m.readonly),
+            i("del", "Delete").on(sel && !m.readonly),
+            crate::MenuItem::sep(),
+            i("all", "Select All").on(m.len > 0),
+        ];
+        let key = |key, modifiers| egui::Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers };
+        let run = match self.menu.popup(ctx, &items, self.skin).as_deref() {
+            Some("undo") => key(Key::Z, egui::Modifiers::COMMAND),
+            Some("cut") => egui::Event::Cut,
+            Some("copy") => egui::Event::Copy,
+            Some("del") => key(Key::Delete, egui::Modifiers::NONE),
+            Some("all") => key(Key::A, egui::Modifiers::COMMAND),
+            Some(_) => {
+                ctx.send_viewport_cmd(egui::ViewportCommand::RequestPaste);
+                egui::Event::Text(String::new())
+            }
+            None => return,
+        };
+        self.menu_for = Some(EditMenu { run: Some(run), ..m });
+        ctx.request_repaint();
+    }
+    fn run_edit_menu(&mut self, ctx: &egui::Context) {
+        let Some(m) = self.menu_for.take_if(|m| m.run.is_some()) else { return };
+        ctx.memory_mut(|k| k.request_focus(m.id));
+        if let Some(r) = m.range {
+            let r = r.as_sorted_char_range();
+            select(ctx, m.id, r.start.into(), r.end.into());
+        }
+        if let Some(e) = m.run {
+            ctx.input_mut(|i| i.events.insert(0, e));
+        }
+    }
+    fn before_edit(&mut self, ui: &Ui, id: Id, r: Rect) {
+        if ui.input(|i| i.pointer.button_pressed(egui::PointerButton::Secondary)) && ui.rect_contains_pointer(r) {
+            self.held = egui::text_edit::TextEditState::load(ui.ctx(), id).and_then(|s| s.cursor.char_range()).filter(|r| !r.is_empty()).map(|r| (id, r));
+        }
+    }
+    fn after_edit(&mut self, ui: &Ui, q: &egui::Response, readonly: bool, len: usize) {
+        if q.gained_focus() && !ui.input(|i| i.pointer.any_down() || i.pointer.any_released()) && self.menu_for.is_none() {
+            select(ui.ctx(), q.id, 0, len);
+        }
+        if q.secondary_clicked() {
+            if let Some(p) = ui.input(|i| i.pointer.interact_pos()) {
+                let range = match self.held.take().filter(|h| h.0 == q.id) {
+                    Some((_, r)) => {
+                        let s = r.as_sorted_char_range();
+                        select(ui.ctx(), q.id, s.start.into(), s.end.into());
+                        Some(r)
+                    }
+                    None => egui::text_edit::TextEditState::load(ui.ctx(), q.id).and_then(|s| s.cursor.char_range()),
+                };
+                self.menu_for = Some(EditMenu { id: q.id, len, range, readonly, run: None });
+                self.menu.popup_at(p);
+            }
+        }
     }
 
     /// Nút có viền đậm đang hiện và bấm được.
@@ -388,6 +531,7 @@ impl Form {
                 let foc = ui.memory(|m| m.has_focus(id));
                 let inner = sk.field(&p, r, Look { hover: hov, disabled: !on, focus: foc, ..Default::default() }, fill);
                 let mut t = st.text.clone();
+                self.before_edit(ui, id, inner);
                 let mut child = ui.new_child(UiBuilder::new().max_rect(inner));
                 child.set_clip_rect(inner.intersect(ui.clip_rect()));
                 let te = TextEdit::singleline(&mut t)
@@ -402,11 +546,13 @@ impl Form {
                     .interactive(on && live);
                 let q = child.put(inner.translate(vec2(0.0, 2.0)), te);
                 let q = tip(q);
+                self.after_edit(ui, &q, c.readonly, t.chars().count());
                 if t != st.text && !c.readonly {
                     self.s(&c.id).text = t;
                     ev.push(Ev::Change(c.id.clone()));
                 }
                 if q.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
+                    q.request_focus(); // Windows không lấy mất con trỏ khi bấm Enter
                     ev.push(Ev::Enter(c.id.clone()));
                 }
             }
@@ -419,14 +565,19 @@ impl Form {
                 if editable && on && live {
                     let inner = Rect::from_min_max(r.min + vec2(2.0, 2.0), pos2(r.right() - 20.0, r.bottom() - 2.0));
                     let mut t = st.text.clone();
+                    self.before_edit(ui, id.with("e"), inner);
                     let mut child = ui.new_child(UiBuilder::new().max_rect(inner));
                     let te = TextEdit::singleline(&mut t).id(id.with("e")).font(font).frame(egui::Frame::NONE).margin(egui::Margin::symmetric(3, 3)).desired_width(inner.width() - 6.0);
                     let e = child.put(inner.translate(vec2(0.0, 2.0)), te);
+                    self.after_edit(ui, &e, false, t.chars().count());
                     if t != st.text {
-                        self.s(&c.id).text = t;
+                        let s = self.s(&c.id);
+                        s.text = t;
+                        s.sel = None;
                         ev.push(Ev::Change(c.id.clone()));
                     }
                     if e.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
+                        e.request_focus();
                         ev.push(Ev::Enter(c.id.clone()));
                     }
                 } else {
@@ -435,6 +586,26 @@ impl Form {
                 }
                 if q.clicked() {
                     self.open_combo = if self.open_combo.as_deref() == Some(&c.id) { None } else { Some(c.id.clone()) };
+                    if self.open_combo.is_some() {
+                        ev.push(Ev::Open(c.id.clone()));
+                    }
+                    if !editable {
+                        q.request_focus();
+                    }
+                }
+                if !editable && on && live && q.has_focus() {
+                    ui.memory_mut(|m| m.set_focus_lock_filter(id, egui::EventFilter { vertical_arrows: true, ..Default::default() }));
+                    let (up, dn) = ui.input(|i| (i.key_pressed(Key::ArrowUp), i.key_pressed(Key::ArrowDown)));
+                    let to = match st.sel {
+                        Some(i) if up => i.checked_sub(1),
+                        Some(i) if dn => Some(i + 1),
+                        None if dn => Some(0),
+                        _ => None,
+                    };
+                    if let Some(i) = to.filter(|i| *i < st.items.len()) {
+                        self.select(&c.id, i);
+                        ev.push(Ev::Change(c.id.clone()));
+                    }
                 }
             }
             "memo" | "list" => {
@@ -537,7 +708,7 @@ impl Form {
     fn memo(&mut self, ui: &mut Ui, c: &Ctl, inner: Rect, ev: &mut Vec<Ev>) {
         let id = self.wid(&c.id);
         let st = &self.st[&c.id];
-        let wrap = st.wrap;
+        let (wrap, follow) = (st.wrap, !st.from_top);
         let font = if c.font > 0.0 { egui::FontId::proportional(c.font) } else { self.memo_font.clone() };
         let mut job = egui::text::LayoutJob::default();
         for (t, col) in &st.runs {
@@ -549,7 +720,7 @@ impl Form {
         child.set_clip_rect(inner.intersect(ui.clip_rect()));
         let sa = if wrap { egui::ScrollArea::vertical() } else { egui::ScrollArea::both() };
         let mut lab = None;
-        sa.auto_shrink(false).stick_to_bottom(true).show(&mut child, |ui| {
+        sa.auto_shrink(false).stick_to_bottom(follow).show(&mut child, |ui| {
             ui.add_space(2.0);
             let l = egui::Label::new(job).selectable(true);
             lab = Some(ui.add(if wrap { l.wrap() } else { l.extend() }));
@@ -560,12 +731,12 @@ impl Form {
                 ev.push(Ev::Context(c.id.clone(), p));
             }
         }
-        if bg.clicked() || lab.is_some_and(|l| l.clicked()) {
+        if bg.clicked() || ctx_click || lab.is_some_and(|l| l.clicked()) {
             ui.memory_mut(|m| m.request_focus(id));
         }
         if ui.memory(|m| m.has_focus(id)) {
             self.focus_memo = Some(c.id.clone());
-            ui.memory_mut(|m| m.set_focus_lock_filter(id, egui::EventFilter { tab: true, horizontal_arrows: true, vertical_arrows: true, escape: false }));
+            ui.memory_mut(|m| m.set_focus_lock_filter(id, egui::EventFilter { tab: true, horizontal_arrows: true, vertical_arrows: true, escape: true }));
         }
     }
 
@@ -604,10 +775,18 @@ impl Form {
             self.select(&id, i);
             self.open_combo = None;
             ev.push(Ev::Change(id));
-        } else if !fresh && ui.input(|i| i.pointer.any_pressed() && i.pointer.interact_pos().is_some_and(|q| !full.contains(q) && !r.contains(q))) || ui.input(|i| i.key_pressed(Key::Escape)) {
+        } else if !fresh && ui.input(|i| i.pointer.any_pressed() && i.pointer.interact_pos().is_some_and(|q| !full.contains(q) && !r.contains(q))) || ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Escape)) {
             self.open_combo = None;
         }
     }
+}
+
+/// Chọn các ký tự a..b trong ô nhập.
+pub fn select(ctx: &egui::Context, id: Id, a: usize, b: usize) {
+    use egui::text::{CCursor, CCursorRange};
+    let mut s = egui::text_edit::TextEditState::load(ctx, id).unwrap_or_default();
+    s.cursor.set_char_range(Some(CCursorRange::two(CCursor::new(a), CCursor::new(b))));
+    s.store(ctx, id);
 }
 
 /// Vừa nhấn chuột trái lên control (kể cả khi nhấn và nhả trong cùng một khung hình).

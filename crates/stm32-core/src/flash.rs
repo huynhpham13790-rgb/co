@@ -167,6 +167,10 @@ impl OptionBytes {
             _ => 1,
         }
     }
+    /// Nhóm trang này có bị khóa ghi không.
+    pub fn locked(&self, group: usize) -> bool {
+        self.wrp[group / 8] >> (group % 8) & 1 == 0
+    }
     pub fn set_level(&mut self, dev_id: u16, lvl: u8) {
         self.rdp = match (lvl, is_f1(dev_id)) {
             (0, true) => 0xa5,
@@ -181,6 +185,10 @@ pub fn is_f1(id: u16) -> bool {
 /// Số trang được một bit WRP bảo vệ, theo Device ID.
 pub fn pages_per_wrp(id: u16) -> u32 {
     if matches!(id, 0x440 | 0x444 | 0x445 | 0x410 | 0x412 | 0x420) { 4 } else { 2 }
+}
+/// Bit WRP bảo vệ một trang. Dòng trên 128K: bit cuối bảo vệ mọi trang còn lại.
+pub fn wrp_group(id: u16, page: usize) -> usize {
+    (page / pages_per_wrp(id) as usize).min(31)
 }
 
 /// Mức chống đọc hiện hành của chip (0, 1 hoặc 2), đọc từ FLASH_OBR nên không cần đọc flash.

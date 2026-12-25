@@ -74,9 +74,12 @@ fn chip_name(dev: &Dev, kb: u32) -> Result<String> {
 }
 
 pub fn connect(cfg: &ConnectCfg, p: &ProbeInfo) -> Result<Target> {
+    connect_with(cfg, p, ResetKind::System)
+}
+pub fn connect_with(cfg: &ConnectCfg, p: &ProbeInfo, reset: ResetKind) -> Result<Target> {
     let ver = stlink_v2::version(&p.serial).context("ST-Link device USB connection failure")?;
     if ver.is_some_and(|v| v.old()) {
-        return stlink_v2::connect(cfg, p);
+        return stlink_v2::connect_with(cfg, p, reset);
     }
     // Lần một: gắn như chip Cortex-M chung để đọc mã chip.
     let mut first = None;
@@ -107,17 +110,35 @@ pub fn connect(cfg: &ConnectCfg, p: &ProbeInfo) -> Result<Target> {
     drop(o);
     let dev = device::by_id(dev_id).unwrap();
     let mut o = open(cfg, &p.serial, &chip_name(dev, kb)?).context("Can not connect to target!")?;
-    if cfg.mode != Mode::HotPlug {
-        let mut c = o.s.core(0)?;
-        if cfg.mode == Mode::UnderReset { c.halt(T)? } else { c.reset_and_halt(T)? };
+    if cfg.mode == Mode::UnderReset {
+        o.s.core(0)?.halt(T)?;
     }
     let info = Info { probe: ver.map_or(o.name.clone(), |v| v.to_string()), serial: p.serial.clone(), voltage: o.volt, khz: o.khz, dev_id, rev_id, flash_kb: kb, dev, sim: false };
-    Ok(Target { link: Box::new(Real { s: o.s, bps: [None; 8] }), info })
+    let mut l = Real { s: o.s, bps: [None; 8] };
+    if cfg.mode == Mode::Normal {
+        l.reset(reset, true)?;
+    }
+    Ok(Target { link: Box::new(l), info })
 }
 
 struct Real {
     s: Session,
     bps: [Option<u32>; 8],
+}
+
+impl Real {
+    /// Kéo chân NRST xuống rồi thả, nhân dừng ngay sau reset.
+    fn pulse_nrst(&mut self) -> Result<()> {
+        const DEMCR: u32 = 0xe000_edfc;
+        const NRST: u32 = 1 << 7;
+        let old = self.read32(DEMCR)?;
+        self.write32(DEMCR, old | 1)?;
+        self.s.get_arm_interface()?.swj_pins(0, NRST, 0)?;
+        std::thread::sleep(Duration::from_millis(20));
+        self.s.get_arm_interface()?.swj_pins(NRST, NRST, 0)?;
+        std::thread::sleep(Duration::from_millis(10));
+        self.write32(DEMCR, old)
+    }
 }
 
 fn reg_id(n: u8) -> RegisterId {
@@ -154,7 +175,11 @@ impl Link for Real {
     fn halted(&mut self) -> Result<bool> {
         Ok(self.s.core(0)?.core_halted()?)
     }
-    fn reset(&mut self, _kind: ResetKind, halt: bool) -> Result<()> {
+    fn reset(&mut self, kind: ResetKind, halt: bool) -> Result<()> {
+        // sau xung NRST vẫn reset bằng phần mềm, để probe-rs biết trạng thái mới của nhân
+        if kind == ResetKind::Hardware {
+            self.pulse_nrst().context("Can't reset the core")?;
+        }
         let mut c = self.s.core(0)?;
         if halt {
             c.reset_and_halt(T).context("Can't reset the core")?;

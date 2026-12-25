@@ -28,6 +28,8 @@ use ui::hex;
 use winkit::{assets, message_box, skin, Answer, Buttons, MenuItem, MenuState, MsgBox, MsgIcon, Skin};
 
 pub type Act = Box<dyn FnOnce(&mut App) + Send>;
+/// Việc làm sau khi trả lời hộp hỏi; tham số là Yes hay No.
+type Reply = Box<dyn FnOnce(&mut App, bool) + Send>;
 
 /// Gửi việc từ luồng nền về giao diện.
 #[derive(Clone)]
@@ -54,10 +56,24 @@ pub struct Cfg {
     pub bps: Vec<Bp>,
     pub skip_bps: bool,
     pub exprs: Vec<String>,
+    // Preferences > General
+    pub tab_width: usize,
+    pub spaces_for_tabs: bool,
+    pub line_numbers: bool,
+    /// Cỡ chữ editor, tính bằng point như Eclipse.
+    pub font_size: usize,
+    pub mark_occurrences: bool,
+    /// File cứu được ở lần chương trình thoát đột ngột, chờ báo cho người dùng.
+    pub rescued: Vec<PathBuf>,
 }
 impl Default for Cfg {
     fn default() -> Self {
-        Cfg { gcc: None, workspace: None, recent: vec![], last: None, bps: vec![], skip_bps: false, exprs: vec![] }
+        Cfg { gcc: None, workspace: None, recent: vec![], last: None, bps: vec![], skip_bps: false, exprs: vec![], tab_width: 4, spaces_for_tabs: false, line_numbers: true, font_size: 10, mark_occurrences: true, rescued: vec![] }
+    }
+}
+impl Cfg {
+    pub fn look(&self) -> editor::Look {
+        editor::Look { size: self.font_size.clamp(6, 72) as f32 * 1.3, tab: self.tab_width.clamp(1, 16), soft: self.spaces_for_tabs, nums: self.line_numbers }
     }
 }
 #[derive(serde::Serialize, serde::Deserialize, Clone, PartialEq, Debug)]
@@ -73,6 +89,17 @@ pub enum Page {
     Repo,
     Config(Box<config::Config>),
     File(Box<FileEd>),
+}
+impl Page {
+    /// Tên riêng của trang, không đổi khi thứ tự tab đổi.
+    fn key(&self) -> PathBuf {
+        match self {
+            Page::Welcome => "welcome".into(),
+            Page::Repo => "repo".into(),
+            Page::Config(_) => "config".into(),
+            Page::File(f) => f.path.clone(),
+        }
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
@@ -195,13 +222,17 @@ pub struct App {
     ctx_menu: MenuState,
     ctx_items: Vec<MenuItem>,
     pub msg: Option<MsgBox>,
-    pub pending: Option<Act>,
+    pending: Option<Reply>,
     pub dlg: Option<dialogs::Dlg>,
     pub find: Option<dialogs::FindBox>,
+    /// Lần tìm cuối trong hộp Find/Replace: điều kiện, chữ thay.
+    pub found: (text::Find, String),
     pub syms: Arc<lex::Syms>,
     pub con: views::Console,
     pub semi: views::Console,
     pub hits: views::Hits,
+    /// Lỗi và cảnh báo của lần build cuối theo file, để file mở sau vẫn có dấu.
+    pub marks: HashMap<PathBuf, Vec<(usize, bool, String)>>,
     pub tree_open: HashSet<String>,
     pub tree_sel: Vec<String>,
     pub tree_y: f32,
@@ -224,12 +255,13 @@ pub struct App {
     last_edit: Option<(PathBuf, usize)>,
     title: String,
     checked: std::time::Instant,
+    /// Lúc người dùng bấm đóng cửa sổ, và đã xong mọi câu hỏi.
+    closing: Option<std::time::Instant>,
+    quit: bool,
 }
 
 impl App {
-    fn new(cc: &eframe::CreationContext<'_>, open: Option<PathBuf>) -> Self {
-        let cfg: Cfg = assets::load_config("coide.json");
-        let root = model::repo_root();
+    fn new(ctx: &egui::Context, cfg: Cfg, root: PathBuf, open: Option<PathBuf>) -> Self {
         let ix = Index::load(&root);
         let (tx, rx) = channel();
         let mut a = App {
@@ -248,10 +280,12 @@ impl App {
             pending: None,
             dlg: None,
             find: None,
+            found: (text::Find { wrap: true, ..Default::default() }, String::new()),
             syms: Default::default(),
             con: views::Console::default(),
             semi: views::Console::default(),
             hits: Default::default(),
+            marks: HashMap::new(),
             tree_open: HashSet::new(),
             tree_sel: vec![],
             tree_y: 0.0,
@@ -266,13 +300,15 @@ impl App {
             ses: None,
             dv: Default::default(),
             busy: false,
-            post: Post { tx, ctx: cc.egui_ctx.clone() },
+            post: Post { tx, ctx: ctx.clone() },
             rx,
             hist: vec![],
             hist_at: 0,
             last_edit: None,
             title: String::new(),
             checked: std::time::Instant::now(),
+            closing: None,
+            quit: false,
             cfg,
         };
         if let Err(e) = ix {
@@ -281,7 +317,24 @@ impl App {
         if let Some(p) = open.or(a.cfg.last.clone()).filter(|p| p.is_file()) {
             a.open_project(&p);
         }
+        a.cfg.rescued.retain(|f| f.is_file());
+        if !a.cfg.rescued.is_empty() && a.msg.is_none() {
+            let v = std::mem::take(&mut a.cfg.rescued);
+            a.store();
+            let l: String = v.iter().map(|f| format!("\n{}", f.display())).collect();
+            a.ask("Recovered files", format!("Lần trước chương trình thoát đột ngột. Phần code chưa lưu đã được ghi vào:\n{l}\n\nMở các file này bây giờ?"), move |a| v.iter().for_each(|f| a.open_file(f, None)));
+        }
         a
+    }
+    /// Chương trình sắp thoát vì lỗi: cứu mọi file chưa lưu.
+    fn rescue(&mut self) {
+        let v = editor::rescue(self.pages.iter().filter_map(|p| if let Page::File(f) = p { Some(&**f) } else { None }), &assets::config_dir());
+        if !v.is_empty() {
+            v.iter().for_each(|f| eprintln!("đã cứu: {}", f.display()));
+            self.files().for_each(|f| f.text.mark_saved());
+            self.cfg.rescued.extend(v);
+            self.store();
+        }
     }
 
     // ------------------------------------------------------------ tiện ích
@@ -294,6 +347,11 @@ impl App {
     /// Hỏi Yes/No rồi làm tiếp nếu đồng ý.
     pub fn ask(&mut self, title: &str, text: impl Into<String>, f: impl FnOnce(&mut App) + Send + 'static) {
         self.msg = Some(MsgBox::ask(title, text, "ask"));
+        self.pending = Some(Box::new(|a, yes| if yes { f(a) }));
+    }
+    /// Hỏi Yes/No/Cancel; Cancel thì không làm gì.
+    pub fn ask3(&mut self, title: &str, text: impl Into<String>, f: impl FnOnce(&mut App, bool) + Send + 'static) {
+        self.msg = Some(MsgBox::ask(title, text, "ask").buttons(Buttons::YesNoCancel, "ask"));
         self.pending = Some(Box::new(f));
     }
     pub fn p(&mut self) -> &mut Persp {
@@ -372,7 +430,10 @@ impl App {
         let f = model::normal(f);
         if !self.pages.iter().any(|p| matches!(p, Page::File(e) if e.path == f)) {
             match FileEd::open(f.clone(), f.file_name().unwrap_or_default().to_string_lossy().into()) {
-                Ok(e) => self.pages.push(Page::File(Box::new(e))),
+                Ok(mut e) => {
+                    e.marks = self.marks.get(&f).cloned().unwrap_or_default();
+                    self.pages.push(Page::File(Box::new(e)));
+                }
                 Err(e) => return self.error("Problem Occurred", format!("Unable to open editor: {}\n\n{e}", f.display())),
             }
         }
@@ -415,52 +476,118 @@ impl App {
         self.hist_at = at as usize;
     }
     pub fn close_page(&mut self, i: usize) {
-        if let Some(Page::File(f)) = self.pages.get(i) {
-            if f.text.dirty() {
-                let p = f.path.clone();
-                self.cur = i;
-                self.msg = Some(MsgBox::ask("Save Resource", format!("'{}' has been modified. Save changes?", f.title), "save").buttons(Buttons::YesNoCancel, "save"));
-                self.pending = Some(Box::new(move |a: &mut App| {
-                    if let Some(i) = a.pages.iter().position(|x| matches!(x, Page::File(f) if f.path == p)) {
-                        a.drop_page(i);
-                    }
-                }));
-                return;
-            }
+        let Some(p) = self.pages.get(i) else { return };
+        let k = p.key();
+        if matches!(p, Page::File(f) if f.text.dirty()) {
+            self.cur = i;
         }
-        self.drop_page(i);
+        self.ask_save(vec![k.clone()], move |a| {
+            if let Some(i) = a.pages.iter().position(|p| p.key() == k) {
+                a.drop_page(i);
+            }
+        });
+    }
+    /// Đóng mọi tab, hoặc mọi tab trừ tab đang mở.
+    pub fn close_pages(&mut self, others: bool) {
+        let keep = self.pages.get(self.cur).filter(|_| others).map(Page::key);
+        let v = self.pages.iter().map(Page::key).filter(|k| Some(k) != keep.as_ref()).collect::<Vec<_>>();
+        self.ask_save(v.clone(), move |a| {
+            for k in v {
+                if let Some(i) = a.pages.iter().position(|p| p.key() == k) {
+                    a.drop_page(i);
+                }
+            }
+        });
     }
     fn drop_page(&mut self, i: usize) {
-        self.pages.remove(i);
+        if let Page::File(f) = self.pages.remove(i) {
+            if self.marks.contains_key(&f.path) {
+                self.marks.insert(f.path, f.marks);
+            }
+        }
         if self.cur >= i && self.cur > 0 {
             self.cur -= 1;
         }
     }
-    pub fn save_ed(&mut self, i: usize) -> bool {
-        let Some(Page::File(f)) = self.pages.get_mut(i) else { return true };
-        let now = f.path.metadata().ok().and_then(|m| m.modified().ok());
-        if now.is_some() && now != f.mtime {
-            let t = f.title.clone();
+    /// Các file đang mở chưa lưu.
+    pub fn dirty(&mut self) -> Vec<PathBuf> {
+        self.files().filter(|f| f.text.dirty()).map(|f| f.path.clone()).collect()
+    }
+    /// Sắp bỏ các file trong v: file nào chưa lưu thì hỏi Save Resource rồi mới làm tiếp, Cancel thì thôi.
+    pub fn ask_save(&mut self, v: Vec<PathBuf>, then: impl FnOnce(&mut App) + Send + 'static) {
+        let t: Vec<String> = self.files().filter(|f| f.text.dirty() && v.contains(&f.path)).map(|f| f.title.clone()).collect();
+        let t = match &t[..] {
+            [] => return then(self),
+            [t] => format!("'{t}' has been modified. Save changes?"),
+            _ => format!("Some files have been modified. Save changes?\n\n{}", t.join("\n")),
+        };
+        self.ask3("Save Resource", t, move |a, yes| if yes { a.save_then(v, Box::new(then)) } else { then(a) });
+    }
+    /// Lưu những file chưa lưu trong v rồi làm tiếp. File bị chương trình khác sửa thì hỏi trước khi đè.
+    /// Không đồng ý hoặc không ghi được thì dừng lại, code vẫn còn trong editor.
+    pub fn save_then(&mut self, v: Vec<PathBuf>, then: Act) {
+        let next = self.files().find(|f| f.text.dirty() && v.contains(&f.path)).map(|f| (f.path.clone(), f.title.clone(), f.mtime));
+        let Some((p, t, was)) = next else { return then(self) };
+        let now = editor::mtime(&p);
+        if now.is_some() && now != was {
             let name = self.proj.as_ref().map_or(String::new(), |p| format!("{}/", p.name()));
-            let p = self.pages.get(i).and_then(|p| if let Page::File(f) = p { Some(f.path.clone()) } else { None }).unwrap();
-            self.ask("Update conflict", format!("The file '{name}{t}' has been changed on the file system. Do you want to overwrite the changes made on the file system?"), move |a| {
-                if let Some(f) = a.files().find(|f| f.path == p) {
-                    let _ = f.save();
+            return self.ask("Update conflict", format!("The file '{name}{t}' has been changed on the file system. Do you want to overwrite the changes made on the file system?"), move |a| {
+                if a.write_file(&p) {
+                    a.save_then(v, then);
                 }
-                a.reload_syms();
             });
-            return false;
         }
+        if self.write_file(&p) {
+            self.save_then(v, then);
+        }
+    }
+    fn write_file(&mut self, p: &Path) -> bool {
+        let Some(f) = self.files().find(|f| f.path == p) else { return false };
         if let Err(e) = f.save() {
-            let t = format!("Could not save file {}.\n\n{e}", f.path.display());
-            self.error("Save Problems", t);
+            self.error("Save Problems", format!("Could not save file {}.\n\n{e}", p.display()));
             return false;
         }
+        self.store();
         self.reload_syms();
         true
     }
-    pub fn save_all(&mut self) -> bool {
-        (0..self.pages.len()).all(|i| !matches!(&self.pages[i], Page::File(f) if f.text.dirty()) || self.save_ed(i))
+    /// File from vừa đổi tên thành to.
+    pub fn moved(&mut self, from: &Path, to: &Path) {
+        for h in self.hist.iter_mut().chain(&mut self.last_edit).filter(|h| h.0 == from) {
+            h.0 = to.into();
+        }
+        for h in self.hits.list.iter_mut().filter(|h| h.0 == from) {
+            h.0 = to.into();
+        }
+        if let Some(v) = self.marks.remove(from) {
+            self.marks.insert(to.into(), v);
+        }
+    }
+    /// Dời breakpoint, dấu lỗi, kết quả tìm kiếm theo các dòng vừa thêm hoặc xóa trong editor.
+    pub fn follow_edits(&mut self) {
+        for p in &mut self.pages {
+            let Page::File(f) = p else { continue };
+            let ed = f.text.take_edits();
+            if ed.is_empty() {
+                continue;
+            }
+            let mv = |l: &mut usize| match ed.iter().try_fold(*l, |l, e| e.line(l)) {
+                Some(n) => {
+                    *l = n;
+                    true
+                }
+                None => false,
+            };
+            f.marks.retain_mut(|m| mv(&mut m.0));
+            self.cfg.bps.retain_mut(|b| b.file != f.path || mv(&mut b.line));
+            self.cfg.bps.dedup_by(|a, b| a.file == b.file && a.line == b.line);
+            for h in self.hits.list.iter_mut().filter(|h| h.0 == f.path) {
+                h.1.retain_mut(|l| mv(&mut l.0));
+            }
+            for h in self.hist.iter_mut().chain(&mut self.last_edit).chain(&mut self.dv.pc).filter(|h| h.0 == f.path) {
+                mv(&mut h.1);
+            }
+        }
     }
     /// Đọc lại tên hàm, kiểu, macro của cả project ở luồng nền.
     pub fn reload_syms(&self) {
@@ -494,11 +621,14 @@ impl App {
         }
         match Project::open(f) {
             Ok(p) => {
-                self.set_project(p);
-                let main = self.proj.as_ref().unwrap().dir.join("main.c");
-                if main.is_file() {
-                    self.open_file(&main, None);
-                }
+                let v = self.dirty();
+                self.ask_save(v, move |a| {
+                    let main = p.dir.join("main.c");
+                    a.set_project(p);
+                    if main.is_file() {
+                        a.open_file(&main, None);
+                    }
+                });
             }
             Err(e) => self.error("Open Project", format!("{}\n\n{e:#}", f.display())),
         }
@@ -518,8 +648,13 @@ impl App {
         self.hide_view(View::Console);
         self.cfg.last = None;
         (self.hist, self.hist_at) = (vec![], 0);
+        (self.last_edit, self.marks) = (None, HashMap::new());
     }
     pub fn store(&self) {
+        // test không được đụng vào cấu hình của người dùng
+        if cfg!(test) {
+            return;
+        }
         assets::save_config("coide.json", &self.cfg);
     }
     pub fn save_project(&mut self) {
@@ -535,30 +670,35 @@ impl App {
             "new-project" => self.dlg = Some(dialogs::Dlg::wizard(self)),
             "new-file" if has => self.new_file(),
             "open-file" => {
-                if let Some(f) = rfd::FileDialog::new().set_title("Open File").pick_file() {
+                if let Some(f) = winkit::FileDialog::new().set_title("Open File").pick_file() {
                     self.open_file(&f, None);
                 }
             }
             "save" => {
-                self.save_ed(self.cur);
+                if let Some(p) = self.ed_ref().map(|e| e.path.clone()) {
+                    self.save_then(vec![p], Box::new(|_| {}));
+                }
             }
             "save-all" => {
-                self.save_all();
+                let v = self.dirty();
+                self.save_then(v, Box::new(|_| {}));
             }
             "save-as" => {
                 let Some(e) = self.ed_ref() else { return };
-                let d = rfd::FileDialog::new().set_title("Save As").set_directory(e.path.parent().unwrap_or(Path::new("/"))).set_file_name(&e.title);
-                if let Some(f) = d.save_file() {
-                    let s = self.ed().unwrap().text.to_file();
-                    match std::fs::write(&f, s) {
-                        Ok(()) => {
-                            let i = self.cur;
-                            self.drop_page(i);
-                            self.open_file(&f, None);
-                        }
-                        Err(e) => self.error("Save Problems", e.to_string()),
-                    }
+                let d = winkit::FileDialog::new().set_title("Save As").set_directory(e.path.parent().unwrap_or(Path::new("/"))).set_file_name(&e.title);
+                let Some(f) = d.save_file().map(|f| model::normal(&f)) else { return };
+                let cur = self.cur;
+                if self.pages.iter().enumerate().any(|(i, p)| i != cur && matches!(p, Page::File(x) if x.path == f)) {
+                    return self.error("Save Problems", format!("{} is open in another editor. Close it first.", f.display()));
                 }
+                let e = self.ed().unwrap();
+                let was = (std::mem::replace(&mut e.path, f.clone()), std::mem::replace(&mut e.title, f.file_name().unwrap_or_default().to_string_lossy().into()));
+                if let Err(x) = e.save() {
+                    (e.path, e.title) = was;
+                    return self.error("Save Problems", format!("Could not save file {}.\n\n{x}", f.display()));
+                }
+                e.marks.clear();
+                self.reload_syms();
             }
             "exit" => self.post.ctx.send_viewport_cmd(egui::ViewportCommand::Close),
             "undo" | "redo" | "cut" | "copy" | "paste" | "select-all" => self.edit_cmd(id),
@@ -589,30 +729,22 @@ impl App {
             }
             "open-project" => {
                 let d = self.workspace();
-                let f = rfd::FileDialog::new().set_title("Select Project File").set_directory(if d.is_dir() { d } else { "/".into() }).add_filter("CoIDE Project(*.coproj;*.cob)", &["coproj", "cob"]).pick_file();
+                let f = winkit::FileDialog::new().set_title("Select Project File").set_directory(if d.is_dir() { d } else { "/".into() }).add_filter("CoIDE Project(*.coproj;*.cob)", &["coproj", "cob"]).pick_file();
                 if let Some(f) = f {
                     self.open_project(&f);
                 }
             }
             "close-project" if has => {
-                if self.files().any(|f| f.text.dirty()) {
-                    self.msg = Some(MsgBox::ask("Save Resource", "Some files have been modified. Save changes?", "save-all").buttons(Buttons::YesNoCancel, "save-all"));
-                    self.pending = Some(Box::new(|a: &mut App| {
-                        a.close_project();
-                        a.store();
-                    }));
-                } else {
-                    self.close_project();
-                    self.store();
-                }
+                let v = self.dirty();
+                self.ask_save(v, |a| {
+                    a.close_project();
+                    a.store();
+                });
             }
             "toolchain" => self.dlg = Some(dialogs::Dlg::toolchain(self)),
             "build" => self.build(false, None),
             "rebuild" => self.build(true, None),
-            "clean" if has => {
-                let p = self.proj.as_ref().unwrap();
-                let _ = std::fs::remove_dir_all(p.dir.join(p.target().get("name")).join("Debug"));
-            }
+            "clean" if has => self.clean(),
             "download" => self.download(None),
             "erase" => self.erase(),
             "debug" => self.start_debug(),
@@ -644,7 +776,7 @@ impl App {
             "find" => {
                 if let Some(e) = self.ed_ref() {
                     let s = e.text.selected();
-                    self.find = Some(dialogs::FindBox::new(if s.contains('\n') { "" } else { &s }));
+                    self.find = Some(dialogs::FindBox::new(if s.contains('\n') { "" } else { &s }, &self.found));
                 }
             }
             "goto-line" => self.dlg = Some(dialogs::Dlg::goto(self)),
@@ -668,20 +800,19 @@ impl App {
             }
             "revert" => {
                 let Some(e) = self.ed() else { return };
-                if let Ok(mut n) = FileEd::open(e.path.clone(), e.title.clone()) {
-                    n.go_line(e.text.cur.0);
-                    *e = n;
+                if let Err(x) = e.reload() {
+                    let t = format!("Could not read file {}.\n\n{x}", e.path.display());
+                    self.error("Revert File", t);
                 }
             }
-            "comment" => {
+            "comment" | "block" | "unblock" | "indent" | "format" => {
                 if let Some(e) = self.ed() {
-                    e.text.comment();
+                    e.act(id);
                 }
             }
-            "indent" => {
-                if let Some(e) = self.ed() {
-                    e.text.reindent();
-                }
+            "occur" => {
+                self.cfg.mark_occurrences ^= true;
+                self.store();
             }
             "next-mark" | "prev-mark" => {
                 if let Some(e) = self.ed() {
@@ -739,19 +870,14 @@ impl App {
         }
         let Some(e) = self.ed() else { return };
         match id {
-            "undo" => e.text.undo(),
-            "redo" => e.text.redo(),
+            "undo" | "redo" | "select-all" => drop(e.act(id)),
             "copy" | "cut" => {
                 if e.text.has_sel() {
                     ctx.copy_text(e.text.selected());
                     if id == "cut" {
-                        e.text.insert("");
+                        e.act("cut");
                     }
                 }
-            }
-            "select-all" => {
-                let n = e.text.lines.len() - 1;
-                (e.text.sel, e.text.cur) = ((0, 0), (n, e.text.lines[n].len()));
             }
             _ => ctx.send_viewport_cmd(egui::ViewportCommand::RequestPaste),
         }
@@ -902,7 +1028,7 @@ impl App {
                     ic("search", "Search...\tCtrl+H", "eclipse.search/full/elcl16/tsearch_obj"),
                     ic("search-file", "File...", "eclipse.search/full/elcl16/tsearch_obj"),
                     MenuItem::sep(),
-                    MenuItem::sub("Text", vec![i("search-word", "Workspace").on(ed), i("search-word", "Project").on(ed), i("search-word", "File").on(ed)]),
+                    MenuItem::sub("Text", vec![i("search-word:workspace", "Workspace").on(ed && has), i("search-word:project", "Project").on(ed && has), i("search-word:file", "File").on(ed)]),
                 ],
             ),
             ("Help", vec![ic("welcome", "Welcome", "coocox.welcome.ui/welcome"), MenuItem::sep(), ic("help", "Help Contents", "eclipse.ui/full/etool16/help_contents"), i("about", "About CoIDE")]),
@@ -917,7 +1043,7 @@ impl App {
         let ed = self.ed_ref().is_some();
         let dirty = self.ed_ref().is_some_and(|e| e.text.dirty());
         let marks = self.ed_ref().is_some_and(|e| !e.marks.is_empty());
-        let mut run = None;
+        let (mut run, mut occur) = (None, false);
         let sep = |ui: &Ui, x: f32, y: f32| {
             ui.painter().vline(x, y - 7.0..=y + 7.0, Stroke::new(1.0, hex(0xbcbcbc)));
         };
@@ -946,7 +1072,9 @@ impl App {
         b(ui, sx, a, "search", "eclipse.search/full/etool16/search", "?", "Search (Ctrl+H)", true);
         if ed {
             sep(ui, 281.5, a);
-            b(ui, 299.0, a, "occur", "eclipse.cdt.ui/etool16/mark_occurrences", "M", "Toggle Mark Occurrences (Alt+Shift+O)", true);
+            if ui::tool(ui, Rect::from_center_size(pos2(299.0, a), vec2(23.0, 22.0)), "eclipse.cdt.ui/etool16/mark_occurrences", "M", "Toggle Mark Occurrences (Alt+Shift+O)", live, self.cfg.mark_occurrences) {
+                occur = true;
+            }
         }
         sep(ui, 6.5, c);
         if has {
@@ -992,7 +1120,8 @@ impl App {
         }
         match run {
             Some("cox") => winkit::open_external("http://www.coocox.org"),
-            Some("occur") | None => {}
+            None if occur => self.cmd("occur"),
+            None => {}
             Some(id) => self.cmd(id),
         }
     }
@@ -1006,7 +1135,8 @@ impl App {
         const CS: Modifiers = Modifiers { shift: true, ..Modifiers::COMMAND };
         const A: Modifiers = Modifiers::ALT;
         let dbg = self.debugging;
-        let hit = |m: Modifiers, k: Key| ctx.input_mut(|i| i.consume_key(m, k));
+        const AS: Modifiers = Modifiers { shift: true, ..Modifiers::ALT };
+        let hit = |m: Modifiers, k: Key| press(ctx, m, k);
         let mut v = vec![];
         if dbg {
             for (m, k, id) in [(C, Key::F5, "dbg-stop"), (C, Key::F11, "dbg-return"), (NO, Key::F5, "dbg-resume"), (NO, Key::F9, "dbg-suspend"), (NO, Key::F10, "dbg-over"), (NO, Key::F11, "dbg-into"), (C, Key::R, "dbg-line")] {
@@ -1030,6 +1160,13 @@ impl App {
             (C, Key::Comma, "prev-mark"),
             (C, Key::Q, "last-edit"),
             (C, Key::W, "close"),
+            (C, Key::F4, "close"),
+            (CS, Key::W, "close-all"),
+            (CS, Key::F4, "close-all"),
+            (C, Key::F6, "next-editor"),
+            (CS, Key::F6, "prev-editor"),
+            (C, Key::M, "maximize"),
+            (AS, Key::O, "occur"),
             (CS, Key::K, "find-prev"),
             (C, Key::K, "find-next"),
             (C, Key::F5, "debug"),
@@ -1038,8 +1175,7 @@ impl App {
             (A, Key::ArrowRight, "forward"),
             (A, Key::Enter, "properties"),
         ] {
-            // Ctrl+Shift+F là lệnh của editor
-            if !(id == "find" && ctx.input(|i| i.modifiers.shift)) && hit(m, k) {
+            if hit(m, k) {
                 v.push(id);
             }
         }
@@ -1053,12 +1189,27 @@ impl App {
         for id in v {
             match id {
                 "close" if self.focus == Slot::Editor && !self.pages.is_empty() => self.close_page(self.cur),
+                "close" => {}
+                "close-all" => self.close_pages(false),
+                "next-editor" | "prev-editor" if self.pages.len() > 1 => {
+                    let n = self.pages.len();
+                    self.cur = (self.cur + if id == "next-editor" { 1 } else { n - 1 }) % n;
+                    self.focus = Slot::Editor;
+                }
+                "next-editor" | "prev-editor" => {}
+                "maximize" => {
+                    let s = self.focus;
+                    let p = self.p();
+                    p.max = if p.max == Some(s) { None } else { Some(s) };
+                }
+                // không chọn chữ thì tìm tiếp chữ của lần tìm trước
                 "find-next" | "find-prev" => {
-                    if let Some(e) = self.ed() {
-                        let s = e.text.selected();
-                        if !s.is_empty() && !s.contains('\n') {
-                            e.find_next(&text::Find { what: s, back: id == "find-prev", case: true, whole: false, wrap: true });
-                        }
+                    if let Some(s) = self.ed().map(|e| e.text.selected()).filter(|s| !s.is_empty() && !s.contains('\n')) {
+                        self.found.0.what = s;
+                    }
+                    let q = text::Find { back: id == "find-prev", wrap: true, ..self.found.0.clone() };
+                    if let Some(e) = self.ed().filter(|_| !q.what.is_empty()) {
+                        e.find_next(&q);
                     }
                 }
                 "debug" if dbg => {}
@@ -1300,7 +1451,7 @@ impl App {
         if self.focus == Slot::Editor && self.ed_ref().is_some() {
             let c = self.ed_ref().unwrap().text.cur;
             let v = self.ed_ref().unwrap().text.vis(c);
-            for (x, t) in [(735.0, "Writable".to_string()), (631.0, "Smart Insert".into()), (533.0, format!("{} : {}", c.0 + 1, v + 1))] {
+            for (x, t) in [(735.0, "Writable".to_string()), (631.0, if self.ed_ref().unwrap().over { "Overwrite" } else { "Smart Insert" }.into()), (533.0, format!("{} : {}", c.0 + 1, v + 1))] {
                 sep(right - x);
                 skin::text(&p, pos2(right - x + 7.0, y), Align2::LEFT_CENTER, &t, skin::ide_font(), skin::TEXT);
             }
@@ -1329,21 +1480,47 @@ impl App {
         }
         self.checked = std::time::Instant::now();
         for f in self.files() {
-            let m = f.path.metadata().ok().and_then(|m| m.modified().ok());
-            if m.is_some() && m != f.mtime && !f.text.dirty() {
-                if let Ok(mut n) = FileEd::open(f.path.clone(), f.title.clone()) {
-                    n.scroll = f.scroll;
-                    let c = n.text.clamp(f.text.cur);
-                    (n.text.cur, n.text.sel) = (c, c);
-                    *f = n;
-                }
+            let m = editor::mtime(&f.path);
+            if m.is_some() && m != f.mtime && !f.text.dirty() && f.reload().is_err() {
+                f.mtime = m;
             }
         }
     }
 }
 
+/// Bấm đúng tổ hợp phím này, không thừa Shift hay Alt. Phím đã bắt thì không ai nhận nữa.
+pub fn press(ctx: &egui::Context, m: Modifiers, k: Key) -> bool {
+    ctx.input_mut(|i| {
+        let n = i.events.len();
+        i.events.retain(|e| !matches!(e, egui::Event::Key { key, pressed: true, modifiers, .. } if *key == k && modifiers.matches_exact(m)));
+        let hit = i.events.len() < n;
+        if hit && m.alt {
+            // Alt+chữ kèm theo chữ đó, đừng để nó rơi vào editor
+            i.events.retain(|e| !matches!(e, egui::Event::Text(_)));
+        }
+        hit
+    })
+}
+
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut Ui, _: &mut eframe::Frame) {
+        // lỗi trong lúc vẽ vẫn làm chương trình thoát, nhưng code chưa lưu phải được ghi ra trước
+        if let Err(e) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.frame(ui))) {
+            self.rescue();
+            std::panic::resume_unwind(e);
+        }
+    }
+}
+impl Drop for App {
+    fn drop(&mut self) {
+        if std::thread::panicking() {
+            self.rescue();
+        }
+    }
+}
+
+impl App {
+    fn frame(&mut self, ui: &mut Ui) {
         let ctx = ui.ctx().clone();
         while let Ok(f) = self.rx.try_recv() {
             f(self);
@@ -1353,13 +1530,17 @@ impl eframe::App for App {
             ctx.send_viewport_cmd(egui::ViewportCommand::Title(title.clone()));
             self.title = title;
         }
+        let asked = self.msg.is_some();
         self.watch_files();
+        self.follow_edits();
         let before = self.ed_ref().map(|e| (e.path.clone(), e.text.rev));
         let full = ctx.content_rect();
         ui.painter().rect_filled(full, 0.0, hex(0xf0f0f0));
         let live = self.dlg.is_none() && self.msg.is_none();
-        let was = self.live();
-        if was {
+        if live && !self.ctx_menu.is_open() {
+            self.menu.accel(&ctx, &self.menus().iter().map(|m| m.0).collect::<Vec<_>>());
+        }
+        if self.live() {
             self.keys(&ctx);
         }
         let tops = self.menus();
@@ -1384,38 +1565,48 @@ impl eframe::App for App {
         if self.msg.is_none() {
             self.dialogs(&ctx);
         }
-        if let Some((tag, ans)) = message_box(&ctx, &mut self.msg) {
-            let f = self.pending.take();
-            let go = match tag.as_str() {
-                "save" => ans == Answer::No || ans == Answer::Yes && self.save_ed(self.cur),
-                "save-all" => ans == Answer::No || ans == Answer::Yes && self.save_all(),
-                _ => ans == Answer::Yes,
-            };
-            if let Some(f) = f.filter(|_| go) {
-                f(self);
+        // hộp vừa mở thì khung hình sau mới vẽ, nếu không phím Enter vừa bấm sẽ trả lời luôn hộp đó
+        if !asked && self.msg.is_some() {
+            ctx.request_repaint();
+        } else if let Some((tag, ans)) = message_box(&ctx, &mut self.msg) {
+            // hộp chỉ có OK cũng trả Yes, nên phải xem nhãn
+            if let Some(f) = self.pending.take().filter(|_| tag == "ask" && ans != Answer::Cancel) {
+                f(self, ans == Answer::Yes);
             }
         }
-        // đóng menu hoặc hộp thoại xong thì bàn phím trở về editor
-        if !was && self.live() && self.focus == Slot::Editor && ctx.memory(|m| m.focused().is_none()) {
+        // không ô nhập nào giữ bàn phím thì trả về editor, như Eclipse sau khi đóng tab, menu, hộp thoại
+        if self.live() && self.focus == Slot::Editor && ctx.memory(|m| m.focused().is_none()) {
             if let Some(e) = self.ed_ref() {
                 let id = editor::id_of(&e.path);
                 ctx.memory_mut(|m| m.request_focus(id));
             }
         }
-        if ctx.input(|i| i.viewport().close_requested()) {
-            if self.files().any(|f| f.text.dirty()) {
-                ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
-                self.msg = Some(MsgBox::ask("Save Resource", "Some files have been modified. Save changes?", "save-all").buttons(Buttons::YesNoCancel, "save-all"));
+        if ctx.input(|i| i.viewport().close_requested()) && !self.quit {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            // chốt chữ tiếng Việt đang gõ dở trước đã, không thì chữ đó mất
+            if self.closing.is_none() {
+                winkit::flush_ime();
+                self.closing = Some(std::time::Instant::now());
+            }
+        }
+        const WAIT: std::time::Duration = std::time::Duration::from_millis(80);
+        if self.closing.is_some_and(|t| t.elapsed() < WAIT) {
+            ctx.request_repaint_after(WAIT / 4);
+        } else if self.closing.take().is_some() {
+            let v = self.dirty();
+            if !v.is_empty() {
                 let c = ctx.clone();
-                self.pending = Some(Box::new(move |a: &mut App| {
+                self.ask_save(v, move |a| {
                     a.files().for_each(|f| f.text.mark_saved());
                     c.send_viewport_cmd(egui::ViewportCommand::Close);
-                }));
+                });
             } else {
                 if self.ses.is_some() {
                     self.end_debug();
                 }
                 self.store();
+                self.quit = true;
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
             }
         }
         ctx.request_repaint_after(std::time::Duration::from_millis(1000));
@@ -1431,7 +1622,7 @@ fn main() -> eframe::Result {
             open = std::fs::canonicalize(a).ok();
         }
     }
-    winkit::run("CooCox CoIDE", "coide", vec2(1360.0, 728.0), vec2(800.0, 480.0), move |cc| App::new(cc, open))
+    winkit::run("CooCox CoIDE", "coide", vec2(1360.0, 728.0), vec2(800.0, 480.0), move |cc| App::new(&cc.egui_ctx, assets::load_config("coide.json"), model::repo_root(), open))
 }
 
 #[cfg(test)]

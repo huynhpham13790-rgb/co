@@ -202,7 +202,7 @@ fn parse(src: &str) -> Parsed {
                 p.items.push(Item { kind: What::Include, name: r.trim().trim_matches(['"', '<', '>']).into(), sig: String::new(), line: ln });
             } else if let Some(r) = d.strip_prefix("define") {
                 let r = r.trim_start();
-                let n = r.chars().take_while(|&c| word(c)).count();
+                let n = r.find(|c| !word(c)).unwrap_or(r.len());
                 p.items.push(Item { kind: What::Macro, name: r[..n].into(), sig: r[n..].trim().into(), line: ln });
             }
             i += 1;
@@ -216,10 +216,12 @@ fn parse(src: &str) -> Parsed {
             }
             "{" => {
                 let e = close(i, "{", "}");
+                // đang gõ dở thì chưa có dấu đóng
+                let body = w.get(i + 1..e).unwrap_or(&[]);
                 let is = |k: &str| decl.iter().any(|d| d.0 == k);
                 if is("enum") {
                     let mut first = true;
-                    for x in &w[i + 1..e] {
+                    for x in body {
                         if x.0 == "," {
                             first = true;
                         } else if first && !x.0.starts_with('#') {
@@ -230,7 +232,7 @@ fn parse(src: &str) -> Parsed {
                 }
                 if is("struct") || is("union") {
                     let mut m = vec![];
-                    members(&w[i + 1..e], &mut m);
+                    members(body, &mut m);
                     let tag = decl.last().filter(|d| d.0 != "struct" && d.0 != "union").map(|d| d.0.clone());
                     let alias = if is("typedef") { w[e + 1..].iter().take_while(|x| x.0 != ";").filter(|x| x.0.chars().all(word)).last().map(|x| x.0.clone()) } else { None };
                     for n in tag.into_iter().chain(alias) {
@@ -477,5 +479,46 @@ int main(void) { Led_t l; return 0; }
         assert_eq!(names("  Del"), ["Delay"]);
         assert!(names("0x1.").is_empty());
         assert_eq!(s.find("Delay").unwrap().0.line, 9);
+    }
+
+    /// Outline, tô màu và gợi ý chạy sau mỗi phím: không được hỏng ở bất kỳ chỗ gõ dở nào.
+    #[test]
+    fn survives_every_prefix() {
+        let more = r##"
+/* chú thích tiếng Việt
+   nhiều dòng */ // đèn đỏ
+#define Đèn_ĐỎ (1<<8) /* đỏ */
+#define LED_Đ
+#define CỘNG(a, b) \
+    ((a) + \
+     (b))
+#  include <stdio.h>
+extern "C" { int c_ở_đây; }
+struct Nút { union { int x; char *tên; } u; struct Nút *kế; unsigned cờ : 3; } nút[2] = { { { 1 }, 0, 2 } };
+enum { TẮT, BẬT = 'Ậ', NHÁY };
+char *s = "chuỗi \"dở\" \\", c = '\'';
+static int (*hàm)(int, char **) = 0;
+int đếm(int số[], struct Nút *p) __attribute__((weak));
+void f(void) { switch (p->kế->u.x) { case 1: s = "a{b"; break; default: GPIOC->BSRR = 0x1.; } }
+}}} ) ] ; struct { enum { typedef struct X { int
+"##;
+        let all: Vec<char> = (SRC.to_string() + more).chars().collect();
+        for skip in [0, SRC.chars().count()] {
+            for n in skip..=all.len() {
+                let src: String = all[skip..n].iter().collect();
+                let mut open = false;
+                for l in src.split('\n') {
+                    let l: Vec<char> = l.chars().collect();
+                    let (t, o) = line(&l, open);
+                    assert!(t.iter().all(|t| t.1 <= t.2 && t.2 <= l.len()));
+                    open = o;
+                }
+                let mut s = Syms::default();
+                s.add(Path::new("a.c"), &src);
+                s.complete(src.rsplit('\n').next().unwrap(), &src);
+            }
+        }
+        let o = outline("#define Đèn_ĐỎ (1<<8)\ntypedef struct {");
+        assert_eq!((o[0].name.as_str(), o[0].sig.as_str()), ("Đèn_ĐỎ", "(1<<8)"));
     }
 }

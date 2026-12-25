@@ -62,7 +62,9 @@ fn split(s: &str) -> Vec<String> {
     s.split(';').map(str::trim).filter(|s| !s.is_empty()).map(String::from).collect()
 }
 fn fpu(p: &Project, family: &str) -> Vec<String> {
-    let abi = match p.opt("Compile", "FPU") {
+    // bản gốc ghi UseFPU, bản này ghi thêm FPU để phân biệt softfp và hard
+    let fpu = Some(p.opt("Compile", "FPU")).filter(|s| !s.is_empty()).unwrap_or(p.opt("Compile", "UseFPU"));
+    let abi = match fpu {
         "1" => "softfp",
         "2" => "hard",
         _ => return vec![],
@@ -105,7 +107,7 @@ pub fn lflags(p: &Project, family: &str) -> Vec<String> {
     v.extend(l.iter().map(|s| s.to_string()));
     v.extend(split(p.opt("Link", "UserEditLinker")));
     if p.opt("Link", "UseMemoryLayout") == "0" && !scatter(p).is_empty() {
-        let f = p.dir.join(scatter(p));
+        let f = p.disk(&scatter(p));
         v.push(format!("-L{}", f.parent().unwrap_or(&p.dir).display()));
         v.push(format!("-T{}", f.display()));
     } else {
@@ -249,7 +251,7 @@ impl Job {
             h.ancestors().skip(1).take(3).for_each(&mut add);
         }
         for i in p.list("Compile", "Includepaths") {
-            add(&normal(&p.dir.join(i.replace('\\', "/"))));
+            add(&p.disk(&i));
         }
         let user = |k: &str| {
             let u = p.target().kid("BuildOption").and_then(|b| b.kid("User"));
@@ -258,14 +260,14 @@ impl Job {
         let or = |s: &str, d: &str| if s.is_empty() { d.to_string() } else { s.to_string() };
         let mut lf = lflags(p, family);
         for l in p.target().kid("BuildOption").and_then(|b| b.kid("Link")).and_then(|l| l.kid("LinkedLibraries")).map_or(&[][..], |l| &l.kids) {
-            lf.push(format!("-L{}", p.dir.join(l.get("dir")).display()));
+            lf.push(format!("-L{}", p.disk(l.get("dir")).display()));
             lf.push(format!("-l{}", l.get("libs")));
         }
         Job {
             gcc_home: gcc_home.into(),
             name: or(p.opt("Output", "Name"), p.name()),
             dir: p.dir.clone(),
-            out: normal(&p.dir.join(or(p.opt("Output", "Path"), "./")).join(p.target().get("name"))),
+            out: p.disk(&or(p.opt("Output", "Path"), "./")).join(p.target().get("name")),
             link_dir: link_dir.into(),
             ld: linker_script(p),
             sources: p.sources(),
@@ -305,8 +307,13 @@ pub fn link_at(s: &str) -> Option<(usize, usize, &str, u32)> {
     while let Some(i) = r[at..].find(':').map(|i| i + at) {
         let n = r[i + 1..].chars().take_while(char::is_ascii_digit).count();
         let ext = r[..i].rsplit('.').next().unwrap_or("");
-        if n > 0 && matches!(ext, "c" | "h" | "s" | "S" | "cpp" | "hpp" | "ld") && !r[..i].contains(": ") {
-            return Some((st, st + i + 1 + n, &r[..i], r[i + 1..i + 1 + n].parse().ok()?));
+        if n > 0 && matches!(ext, "c" | "h" | "s" | "S" | "cpp" | "hpp" | "ld") {
+            // bỏ phần đứng trước đường dẫn: "/usr/bin/ld: ", "In file included from "
+            let mut f = r[..i].rsplit(": ").next().unwrap_or("").trim_start();
+            for pre in ["In file included from ", "from "] {
+                f = f.strip_prefix(pre).unwrap_or(f);
+            }
+            return Some((st + i - f.len(), st + i + 1 + n, f, r[i + 1..i + 1 + n].parse().ok().filter(|n| *n > 0)?));
         }
         at = i + 1;
     }
@@ -405,6 +412,29 @@ fn hooks(cmds: &[String], j: &Job, out: Out) -> bool {
     })
 }
 
+/// "a.b.c" -> "a.b.o".
+fn object(s: &Path) -> String {
+    format!("{}.o", s.file_stem().unwrap_or_default().to_string_lossy())
+}
+
+/// Xóa kết quả build, in log như Ant.
+pub fn clean(j: &Job, out: Out) -> bool {
+    let d = j.out.join("Debug");
+    norm(out, "clean:");
+    let r = if d.exists() {
+        norm(out, format!("   [delete] Deleting directory {}", d.display()));
+        std::fs::remove_dir_all(&d)
+    } else {
+        Ok(())
+    };
+    if let Err(e) = &r {
+        out(Line { text: format!("   [delete] error: {}: {e}", d.display()), kind: Kind::Err });
+    }
+    norm(out, "");
+    out(Line { text: format!("BUILD {}", if r.is_ok() { "SUCCESSFUL" } else { "FAILED" }), kind: if r.is_ok() { Kind::Norm } else { Kind::Err } });
+    r.is_ok()
+}
+
 fn steps(j: &Job, out: Out) -> bool {
     let tool = |n: &str| j.gcc_home.join(format!("arm-none-eabi-{n}"));
     let (bin, obj) = (j.out.join("Debug/bin"), j.out.join("Debug/obj"));
@@ -443,7 +473,7 @@ fn steps(j: &Job, out: Out) -> bool {
     let sig = format!("{} {}", args.join("\n"), extra.join(" "));
     let sig_file = obj.join("flags.txt");
     let same = std::fs::read_to_string(&sig_file).ok().as_ref() == Some(&sig);
-    let o = |s: &Path| obj.join(s.file_stem().unwrap_or_default()).with_extension("o");
+    let o = |s: &Path| obj.join(object(s));
 
     // file có .o mới hơn chính nó thì còn phải xem header
     let (mut todo, maybe): (Vec<&PathBuf>, Vec<&PathBuf>) = j.sources.iter().partition(|s| !same || mtime(&o(s)).is_none() || mtime(&o(s)) < mtime(s));
@@ -519,7 +549,9 @@ fn steps(j: &Job, out: Out) -> bool {
         if !good && s.contains("no-warn-rwx-segments") {
             (good, s) = run(Command::new(tool(prog)).args(&a).current_dir(&bin));
         }
-        s.lines().for_each(|l| cc(out, l));
+        // ld đời mới kèm mỗi undefined reference hai dòng khó hiểu mà ld của CoIDE không có
+        let noise = |l: &str| s.contains("undefined reference") && (l.contains("Unknown destination type (ARM/Thumb)") || l.contains("dangerous relocation: unsupported relocation"));
+        s.lines().filter(|l| !noise(l)).for_each(|l| cc(out, l));
         if !good {
             return false;
         }

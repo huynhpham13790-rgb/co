@@ -27,18 +27,21 @@ arm-none-eabi-gcc -mcpu=cortex-m0 -mthumb -g -O0 -std=gnu90 -ffunction-sections 
 
 ## Kiểm tra tay với chip ảo
 
-Đã làm ngày 25/12/2026, trên Xvfb:
+Lần đầu ngày 25/12/2026 trên Xvfb. Làm lại ngày 26/12/2026 trong một phiên GNOME 50 riêng (Wayland, chương trình chạy qua XWayland), bấm phím và chuột thật của GNOME, có bộ gõ fcitx5 với Bamboo kiểu Telex:
 
 | Phần | Đã thử |
 |---|---|
-| CoIDE soạn thảo | New Project, tick GPIO kéo theo RCC và CMSIS, tô màu, Outline, gợi ý, tìm, hoàn tác, hỏi lưu khi đóng tab |
+| CoIDE soạn thảo | New Project đi hết các bước và chọn thư mục, tick GPIO kéo theo RCC và CMSIS, hỏi ghi đè file đã sửa, tô màu, Outline, gợi ý, tìm và thay, Search, dán, hoàn tác, hỏi lưu khi đóng tab, đổi project, đóng cửa sổ |
+| Gõ tiếng Việt | trong editor, hộp Find, ô gửi của Hercules; đang gõ dở mà bấm Enter, Ctrl+S, chuột, nút X, chuyển cửa sổ |
+| Hộp chọn file | mở, lưu, chọn nhiều file, chọn thư mục, đổi loại file, hỏi ghi đè |
+| Menu và hộp thoại | Alt+chữ, mũi tên, Enter, Esc, nút mặc định, Preferences, Manage Targets, Select Toolchain Path, About |
 | CoIDE Configuration | bảy tab, so ảnh với bản gốc |
-| CoIDE nạp | Build, Program Download, Flash Erase |
+| CoIDE nạp | Build có lỗi rồi bấm vào dòng lỗi, Build, Clean, Program Download, Flash Erase |
 | CoIDE debug | dừng ở main, Step Into/Over/Return, breakpoint, Suspend, Reset, sửa biến, Expressions, Registers, Peripherals, Memory, Disassembly |
-| ST-LINK Utility | kết nối, nạp và kiểm tra, xóa chip, so sánh, tìm, sửa ô nhớ, LiveUpdate, Option Bytes |
-| Hercules | Serial qua cặp pty, TCP client/server, UDP |
+| ST-LINK Utility | kết nối, hộp Download và nút Start, kiểm tra, xóa chip, xóa sector, so sánh, tìm, sửa và dán ô nhớ, đổi Address và Size, LiveUpdate, Option Bytes, nạp khi flash đang khóa ghi, Automatic Mode, file bị đổi từ bên ngoài |
+| Hercules | Serial qua cặp pty, TCP client/server, cổng dưới 1024 bị từ chối, UDP, bảy tab |
 
-Chưa thử: Automatic Mode với nhiều board, các hộp chọn file.
+Chưa thử: Automatic Mode với nhiều board, gõ khi màn hình đặt tỉ lệ khác 100%.
 
 ## Kiểm tra tay với board
 
@@ -52,7 +55,9 @@ Chưa thử: Automatic Mode với nhiều board, các hộp chọn file.
 | ST-LINK_CLI | `-List`, `-c`, `-r32`, `-w32`, `-P`, `-V`, `-Dump`, `-CmpFile`, `-OB`, `-rOB`, `-ME`, `-Rst`, `-SCore`, `-TVolt` |
 | Hercules | chưa, vì board không có cổng COM |
 
-Còn phải làm: Hercules với USB-UART ở 9600, ST-LINK firmware từ J26, so nhật ký với bản Windows từng dòng.
+Các thay đổi ngày 26/12/2026 trong `stm32-core` (Hardware Reset, mở rồi trả lại khóa ghi khi nạp) mới thử với chip ảo, vì lúc đó board không cắm.
+
+Còn phải làm: chạy lại `board.rs` với bản hiện tại, Hercules với USB-UART ở 9600, ST-LINK firmware từ J26, so nhật ký với bản Windows từng dòng.
 
 Với board khác thì làm lại theo thứ tự:
 

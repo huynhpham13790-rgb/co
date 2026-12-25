@@ -1,6 +1,6 @@
 //! Giao diện chung cho chip thật và chip ảo.
 use crate::{device, flash, image::Image, real, sim::Sim, Dev};
-use anyhow::{bail, Result};
+use anyhow::{bail, Context, Result};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, serde::Serialize, serde::Deserialize, Default)]
 pub enum Mode {
@@ -133,6 +133,11 @@ pub fn list_probes() -> Vec<ProbeInfo> {
 }
 
 pub fn connect(cfg: &ConnectCfg) -> Result<Target> {
+    connect_with(cfg, ResetKind::System)
+}
+
+/// Như connect, chọn được cách reset của chế độ Normal.
+pub fn connect_with(cfg: &ConnectCfg, reset: ResetKind) -> Result<Target> {
     let probes = list_probes();
     let p = match &cfg.serial {
         Some(s) => probes.iter().find(|p| p.serial == *s),
@@ -142,7 +147,7 @@ pub fn connect(cfg: &ConnectCfg) -> Result<Target> {
     if p.sim {
         return Ok(sim_target(Sim::stored(sim_file())));
     }
-    real::connect(cfg, p)
+    real::connect_with(cfg, p, reset)
 }
 
 /// Nơi chip ảo cất nội dung flash.
@@ -182,7 +187,10 @@ impl Target {
     pub fn program(&mut self, img: &Image, o: ProgOpts, cb: Progress) -> Result<()> {
         let top = 0x0800_0000 + self.info.flash_kb * 1024;
         let (ram, fl): (Vec<_>, Vec<_>) = img.segs.iter().cloned().partition(|s| s.0 >= 0x2000_0000);
-        if fl.iter().any(|s| s.0 < 0x0800_0000 || s.0 as u64 + s.1.len() as u64 > top as u64) {
+        if let Some(s) = fl.iter().find(|s| s.0 < 0x0800_0000) {
+            bail!("The address 0x{:08X} is not in the flash memory!", s.0);
+        }
+        if fl.iter().any(|s| s.0 as u64 + s.1.len() as u64 > top as u64) {
             bail!("File size is bigger than the flash memory size.");
         }
         if !matches!(self.link.halted(), Ok(true)) {
@@ -244,6 +252,33 @@ impl Target {
             let to = end.min(a as u64 + s as u64) as u32;
             p[(from - a) as usize..(to - a) as usize].copy_from_slice(&data[(from - addr) as usize..(to - addr) as usize]);
             self.program(&Image { segs: vec![(a, p)] }, ProgOpts { verify: true, ..Default::default() }, &mut |_, _| {})?;
+        }
+        Ok(())
+    }
+    /// Có trang flash nào trong các vùng (địa chỉ, độ dài) này đang bị khóa ghi không.
+    pub fn write_protected(&mut self, zones: &[(u32, u32)]) -> Result<bool> {
+        if self.info.dev.fpec != device::Fpec::V1 {
+            return Ok(false);
+        }
+        let o = flash::read_options(&mut *self.link, &self.info)?;
+        let hit = |a: u32, n: u32| zones.iter().any(|z| z.0 < a + n && z.0 as u64 + z.1 as u64 > a as u64);
+        Ok(self.info.dev.pages(self.info.flash_kb).iter().enumerate().any(|(i, p)| o.locked(flash::wrp_group(self.info.dev_id, i)) && hit(p.0, p.1)))
+    }
+    /// Gỡ khóa ghi, làm f rồi khóa lại như cũ, kể cả khi f hỏng.
+    pub fn without_wrp(&mut self, f: impl FnOnce(&mut Target)) -> Result<()> {
+        let old = flash::read_options(&mut *self.link, &self.info)?;
+        let open = flash::OptionBytes { wrp: [0xff; 4], ..old.clone() };
+        if let Err(e) = flash::write_options(&mut *self.link, &self.info, &open) {
+            // có thể đã xóa option bytes mà chưa ghi xong: để vậy thì lần reset sau chip tự khóa đọc
+            let _ = flash::write_options(&mut *self.link, &self.info, &old);
+            return Err(e.context("Could not disable the write protection!"));
+        }
+        f(self);
+        let run = matches!(self.link.halted(), Ok(false));
+        flash::write_options(&mut *self.link, &self.info, &old).context("Could not restore the write protection!")?;
+        // ghi option bytes làm chip dừng ở Reset_Handler
+        if run {
+            self.link.reset(ResetKind::System, false)?;
         }
         Ok(())
     }

@@ -21,7 +21,20 @@ pub struct View {
     pub x: f32,
     /// Địa chỉ ô đang chọn.
     pub sel: Option<u32>,
+    /// Đầu kia của vùng chọn nhiều ô.
+    pub from: Option<u32>,
     edit: Option<(u32, String, bool)>,
+}
+impl View {
+    /// Vùng đang chọn: địa chỉ đầu và số byte, tròn theo ô w byte.
+    pub fn range(&self, w: u32) -> Option<(u32, u32)> {
+        let s = self.sel? & !(w - 1);
+        let f = self.from.map_or(s, |f| f & !(w - 1));
+        Some((s.min(f), s.abs_diff(f) + w))
+    }
+    pub fn go(&mut self, a: u32) {
+        (self.sel, self.from) = (Some(a), None);
+    }
 }
 
 /// Nguồn dữ liệu của bảng.
@@ -105,11 +118,18 @@ pub fn show(ui: &mut Ui, key: &str, r: Rect, d: &Data, w: u32, v: &mut View, liv
         let t = if i == n { "ASCII".into() } else { format!("{:X}", i * w) };
         skin::text(&head, pos2(c.left() + 4.0, c.center().y), Align2::LEFT_CENTER, &t, font.clone(), skin::TEXT);
     }
-    let hit = ui.interact(body, Id::unique((key, "body")), Sense::click());
-    let at = hit.interact_pointer_pos().filter(|_| live);
+    let hit = ui.interact(body, Id::unique((key, "body")), Sense::click_and_drag());
+    let (press, shift) = ui.input(|i| (i.pointer.primary_pressed(), i.modifiers.shift));
+    let at = hit.interact_pointer_pos().filter(|_| live && (hit.clicked() || ui.input(|i| i.pointer.primary_down())));
+    if live && v.edit.is_none() && ui.memory(|m| m.has_focus(hit.id)) {
+        ui.memory_mut(|m| m.set_focus_lock_filter(hit.id, egui::EventFilter { horizontal_arrows: true, vertical_arrows: true, ..Default::default() }));
+        keys(ui, d, w, page, v);
+    }
     let first = v.y.floor() as u32;
     let mut out = None;
     let mut commit = false;
+    let mut drawn = false;
+    let range = v.range(w);
     for k in 0..(body.height() / ROW).ceil() as u32 {
         if (first + k) as f32 >= rows {
             break;
@@ -128,7 +148,7 @@ pub fn show(ui: &mut Ui, key: &str, r: Rect, d: &Data, w: u32, v: &mut View, liv
                 Some("FF") => FULL,
                 _ => CELL,
             });
-            let sel = v.sel.is_some_and(|s| (ca..ca + w).contains(&s));
+            let sel = range.is_some_and(|(s, n)| ca >= s && ca - s < n);
             if sel {
                 bg = skin::SELECT;
             }
@@ -138,8 +158,12 @@ pub fn show(ui: &mut Ui, key: &str, r: Rect, d: &Data, w: u32, v: &mut View, liv
                     if v.edit.as_ref().is_some_and(|e| e.0 != ca) {
                         commit = true;
                     }
+                    if press {
+                        v.from = if shift { v.from.or(v.sel) } else { Some(ca) };
+                    }
                     v.sel = Some(ca);
                     if hit.double_clicked() {
+                        v.from = None;
                         v.edit = Some((ca, t.clone().unwrap_or_default(), true));
                     }
                 }
@@ -147,12 +171,19 @@ pub fn show(ui: &mut Ui, key: &str, r: Rect, d: &Data, w: u32, v: &mut View, liv
             if let Some((_, buf, fresh)) = v.edit.as_mut().filter(|e| e.0 == ca) {
                 let id = Id::unique((key, "edit"));
                 let resp = ui.put(c.shrink(1.0), egui::TextEdit::singleline(buf).id(id).font(font.clone()).margin(vec2(3.0, 1.0)).char_limit(2 * w as usize));
+                drawn = true;
                 if std::mem::take(fresh) {
+                    // chọn hết để gõ là thay luôn; ô đã đủ chữ nên không chọn thì gõ không vào
                     resp.request_focus();
-                } else if resp.lost_focus() {
-                    commit = !ui.input(|i| i.key_pressed(Key::Escape));
-                    if !commit {
+                    winkit::form::select(ui.ctx(), id, 0, buf.len());
+                } else if live && !resp.has_focus() {
+                    let (esc, enter) = ui.input(|i| (i.key_pressed(Key::Escape), i.key_pressed(Key::Enter)));
+                    commit = !esc;
+                    if esc {
                         v.edit = None;
+                    }
+                    if esc || enter {
+                        ui.memory_mut(|m| m.request_focus(hit.id));
                     }
                 }
             } else if let Some(t) = t {
@@ -168,10 +199,8 @@ pub fn show(ui: &mut Ui, key: &str, r: Rect, d: &Data, w: u32, v: &mut View, liv
             }
         }
     }
-    if hit.clicked() || hit.double_clicked() {
-        ui.memory_mut(|m| if v.edit.is_none() { m.request_focus(hit.id) });
-    }
-    if commit {
+    // cuộn mất ô đang sửa thì coi như sửa xong
+    if commit || (live && !drawn && v.edit.is_some()) {
         if let Some((a, s, _)) = v.edit.take() {
             if let Ok(x) = u32::from_str_radix(s.trim(), 16) {
                 let new = x.to_le_bytes()[..w as usize].to_vec();
@@ -181,11 +210,34 @@ pub fn show(ui: &mut Ui, key: &str, r: Rect, d: &Data, w: u32, v: &mut View, liv
             }
         }
     }
+    if at.is_some() && v.edit.is_none() {
+        ui.memory_mut(|m| m.request_focus(hit.id));
+    }
     out
 }
 
+/// Dời ô chọn bằng phím; giữ Shift để chọn nhiều ô.
+fn keys(ui: &Ui, d: &Data, w: u32, page: f32, v: &mut View) {
+    const K: [(Key, i64); 6] = [(Key::ArrowLeft, -1), (Key::ArrowRight, 1), (Key::ArrowUp, -16), (Key::ArrowDown, 16), (Key::PageUp, -1000), (Key::PageDown, 1000)];
+    let Some(old) = v.sel.map(|s| s & !(w - 1)) else { return };
+    let Some(k) = ui.input(|i| K.iter().find(|k| i.key_pressed(k.0)).map(|k| k.1)) else { return };
+    let by = match k {
+        -1 | 1 => k * w as i64,
+        -1000 | 1000 => k.signum() * 16 * page as i64,
+        _ => k,
+    };
+    let to = old as i64 + by;
+    if to < (d.start & !(w - 1)) as i64 || to >= d.end as i64 {
+        return;
+    }
+    v.from = if ui.input(|i| i.modifiers.shift) { v.from.or(Some(old)) } else { None };
+    v.sel = Some(to as u32);
+    let row = ((to - (d.start & !15) as i64) / 16) as f32;
+    v.y = v.y.min(row).max(row + 1.0 - page);
+}
+
 /// Danh sách có ô chọn ở cột đầu. Trả về dòng vừa bấm.
-pub fn check_list(ui: &mut Ui, key: &str, r: Rect, heads: &[(&str, f32)], rows: &[(bool, Vec<String>)], pos: &mut f32) -> Option<usize> {
+pub fn check_list(ui: &mut Ui, key: &str, r: Rect, heads: &[(&str, f32)], rows: &[(bool, Vec<String>)], pos: &mut f32, live: bool) -> Option<usize> {
     let p = ui.painter().with_clip_rect(r);
     skin::Skin::Win10.field(&p, r, Default::default(), Color32::WHITE);
     let r = r.shrink(1.0);
@@ -220,7 +272,7 @@ pub fn check_list(ui: &mut Ui, key: &str, r: Rect, heads: &[(&str, f32)], rows: 
             skin::text(&q, pos2(x + dx, line.center().y), Align2::LEFT_CENTER, cols.get(i).map_or("", |s| s.as_str()), skin::ui_font(), skin::TEXT);
             x += w;
         }
-        if resp.clicked() && resp.interact_pointer_pos().is_some_and(|m| line.contains(m)) {
+        if live && resp.clicked() && resp.interact_pointer_pos().is_some_and(|m| line.contains(m)) {
             out = Some(k);
         }
     }

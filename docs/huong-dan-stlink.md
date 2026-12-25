@@ -10,6 +10,10 @@ Tên menu và nút viết đậm là chữ thật trên màn hình, giống bả
 
 Nhật ký phía dưới báo `Verification...OK` là xong. File `.bin` không chứa địa chỉ nên phải để Start address là `0x08000000`.
 
+Dịch lại rồi nạp tiếp thì không phải mở lại file: chương trình thấy file trên đĩa đã đổi sẽ tự nạp lại và ghi một dòng vào nhật ký. Nếu file đang có chỗ sửa chưa lưu thì nó hỏi trước.
+
+Chip đang bật **Read Out Protection** hoặc khóa ghi: chương trình hỏi có mở khóa không, đồng ý thì nạp tiếp luôn. Mở Read Out Protection sẽ xóa sạch flash. Khóa ghi được bật lại như cũ sau khi nạp xong.
+
 ## Việc khác
 
 | Việc | Menu |
@@ -17,14 +21,24 @@ Nhật ký phía dưới báo `Verification...OK` là xong. File `.bin` không c
 | Xóa cả chip | **Target > Erase Chip** (Ctrl+E) |
 | Xóa vài trang | **Target > Erase Sectors...** |
 | So chip với file | **Target > Compare device memory with a file** |
-| Tổng kiểm tra | **Target > Memory Checksum** |
+| Tổng kiểm tra vùng nhớ ghi ở hai ô **Address** và **Size** | **Target > Memory Checksum**, kết quả nằm trong nhật ký |
 | Bảo vệ đọc, ghi | **Target > Option Bytes...** (Ctrl+B) |
 | Dừng, chạy, reset, xem thanh ghi lõi | **Target > MCU Core...** |
 | Nạp hàng loạt | **Target > Automatic Mode...** |
 | Đổi tần số, kiểu kết nối, chọn ST-LINK | **Target > Settings...** |
 | Tìm, điền bộ nhớ | **Edit > Find Data** (Ctrl+F), **Edit > Fill Memory** (Ctrl+M) |
 
-Sửa trực tiếp một ô bộ nhớ: nhấp đúp ô, gõ giá trị, Enter. Tick **LiveUpdate** để bảng tự đọc lại khi chip đang chạy.
+Sửa trực tiếp một ô bộ nhớ: nhấp đúp ô, gõ giá trị, Enter. Esc để bỏ.
+
+Chọn nhiều ô: kéo chuột, hoặc giữ Shift rồi bấm chuột hay phím mũi tên. Ctrl+C chép, Ctrl+V dán từ ô đang chọn trở đi, Ctrl+X và Delete điền `FF`. Ở tab **Device Memory** các lệnh này ghi thẳng xuống chip.
+
+**Find Data** tìm từ sau ô đang chọn, tới cuối thì quay lại đầu. F3 tìm tiếp.
+
+Tick **LiveUpdate** để bảng tự đọc lại khi chip đang chạy, ô vừa đổi có nền đỏ. Rút board thì LiveUpdate tự tắt và thanh trạng thái về `Disconnected`.
+
+**Reset Mode** trong Settings áp dụng khi kết nối kiểu **Normal** và khi chạy chương trình sau lúc nạp.
+
+Đóng cửa sổ giữa lúc đang nạp thì chương trình làm xong việc rồi mới đóng. Còn chỗ sửa chưa lưu thì nó hỏi.
 
 Không kết nối được vì chương trình trong chip đã tắt chân SWD hoặc ngủ sâu: vào Settings, chọn **Connect Under Reset**.
 

@@ -8,7 +8,7 @@ use crate::{
     text::Find,
     ui::{self, hex, Row},
     xml::Node,
-    App, Page,
+    App, Cfg, Page,
 };
 use egui::{pos2, vec2, Align2, Color32, Id, Key, Rect, Sense, Stroke, Ui};
 use std::path::PathBuf;
@@ -105,6 +105,13 @@ const PREFS: &[Row] = &[
     ("group", "g3", 196, 224, 565, 50, "C/C++ dialogs"),
     ("label", "l3", 203, 248, 440, 14, "Clear all 'do not show again' settings and show all hidden dialogs again"),
     ("button", "clear", 661, 243, 92, 22, "Clear"),
+    ("group", "e1", 196, 41, 565, 128, "Text Editors"),
+    ("label", "e2", 203, 65, 150, 14, "Displayed tab width:"),
+    ("edit", "e_tab", 340, 62, 50, 20, ""),
+    ("check", "e_soft", 202, 90, 300, 18, "Insert spaces for tabs"),
+    ("check", "e_nums", 202, 112, 300, 18, "Show line numbers"),
+    ("label", "e3", 203, 141, 150, 14, "Text font size (points):"),
+    ("edit", "e_size", 340, 138, 50, 20, ""),
     ("button", "defaults", 571, 435, 92, 22, "Restore Defaults"),
     ("button", "apply", 669, 435, 92, 22, "Apply"),
     ("bevel", "b", 0, 461, 766, 2, ""),
@@ -149,9 +156,14 @@ impl Dlg {
         f.set("path", a.workspace().display().to_string());
         Dlg::Wizard(Box::new(Wizard { step: 0, f, board: false, pick: ChipTree::new(&a.ix, None), brd: None, y: 0.0 }))
     }
-    pub fn prefs(_: &App) -> Dlg {
+    pub fn prefs(a: &App) -> Dlg {
         let mut f = ui::form("prefs", 766, 511, PREFS);
         f.check("p3", true);
+        // các mục này của Eclipse không có tác dụng gì trong bản Linux
+        for x in ["p1", "p2", "p3", "clear"] {
+            f.enable(x, false);
+        }
+        fill_prefs(&mut f, &a.cfg);
         Dlg::Prefs(f, 0)
     }
     pub fn toolchain(a: &App) -> Dlg {
@@ -280,6 +292,7 @@ impl Dlg {
                 }
             }
             a.cfg.bps.iter_mut().filter(|b| b.file == from).for_each(|b| b.file = to.clone());
+            a.moved(&from, &to);
             a.tree_sel.clear();
             a.save_project();
             a.reload_syms();
@@ -302,14 +315,16 @@ pub struct FindBox {
     f: Form,
 }
 impl FindBox {
-    pub fn new(s: &str) -> Self {
+    /// s: chữ đang chọn trong editor; rỗng thì lấy lại chữ của lần tìm trước.
+    pub fn new(s: &str, (q, with): &(Find, String)) -> Self {
         let mut f = ui::form("find", 235, 328, FIND);
-        for x in ["fwd", "all", "wrap"] {
-            f.check(x, true);
+        for (x, on) in [("fwd", !q.back), ("back", q.back), ("all", true), ("wrap", q.wrap), ("case", q.case), ("word", q.whole)] {
+            f.check(x, on);
         }
+        f.set("with", with.as_str());
         f.ctl("g2").group = true;
         f.enable("re", false);
-        f.set("what", s);
+        f.set("what", if s.is_empty() { &q.what } else { s });
         FindBox { f }
     }
 }
@@ -336,7 +351,7 @@ impl App {
         let Some(mut d) = self.dlg.take() else { return };
         let keep = match &mut d {
             Dlg::Wizard(w) => self.wizard(ctx, w),
-            Dlg::Prefs(f, sel) => prefs(ctx, f, sel),
+            Dlg::Prefs(f, sel) => self.prefs(ctx, f, sel),
             Dlg::Toolchain(f) => self.toolchain(ctx, f),
             Dlg::Targets(f, v) => self.targets(ctx, f, v),
             Dlg::Search(f) => self.search_dlg(ctx, f),
@@ -464,7 +479,7 @@ impl App {
         });
         let hit = |s: &str| ev.contains(&Ev::Click(s.into()));
         if hit("browse") {
-            if let Some(d) = rfd::FileDialog::new().set_title("Select Project Path").pick_folder() {
+            if let Some(d) = winkit::FileDialog::new().set_title("Select Project Path").pick_folder() {
                 w.f.set("path", d.display().to_string());
             }
         }
@@ -477,17 +492,21 @@ impl App {
         if hit("finish") || dbl {
             let b = if w.board { ix.boards.iter().find(|b| Some(b.id) == w.brd) } else { None };
             let chip = b.map(|b| b.mcu).or(w.pick.sel);
-            if let Some(m) = chip.and_then(|c| ix.mcu(c)) {
-                match Project::create(&path, &name, m, maker_id(m), b) {
-                    Ok(p) => {
-                        self.set_project(p);
-                        self.repo.tab = 2;
-                        let main = path.join("main.c");
-                        self.open_file(&main, None);
-                        self.cmd("repo");
+            let brd = b.map(|b| b.id);
+            if let Some(m) = chip.filter(|c| ix.mcu(*c).is_some()) {
+                let v = self.dirty();
+                self.ask_save(v, move |a| {
+                    let (Some(m), b) = (ix.mcu(m), ix.boards.iter().find(|b| Some(b.id) == brd)) else { return };
+                    match Project::create(&path, &name, m, maker_id(m), b) {
+                        Ok(p) => {
+                            a.set_project(p);
+                            a.repo.tab = 2;
+                            a.open_file(&path.join("main.c"), None);
+                            a.cmd("repo");
+                        }
+                        Err(e) => a.error("New Project", format!("{e:#}")),
                     }
-                    Err(e) => self.error("New Project", format!("{e:#}")),
-                }
+                });
             }
             return false;
         }
@@ -505,7 +524,7 @@ impl App {
             f.show(ui, Rect::from_min_size(pos2(0.0, 0.0), vec2(514.0, 138.0)), true)
         });
         if ev.contains(&Ev::Click("browse".into())) {
-            if let Some(d) = rfd::FileDialog::new().set_title("Toolchain Path").set_directory(if d.is_dir() { d.clone() } else { "/usr/bin".into() }).pick_folder() {
+            if let Some(d) = winkit::FileDialog::new().set_title("Toolchain Path").set_directory(if d.is_dir() { d.clone() } else { "/usr/bin".into() }).pick_folder() {
                 // chọn thư mục gốc của bộ gcc cũng được
                 f.set("path", if build::is_gcc_home(&d.join("bin")) { d.join("bin") } else { d }.display().to_string());
             }
@@ -523,6 +542,7 @@ impl App {
         f.s("list").items = v.iter().map(|t| format!("{}{}", t.get("name"), if t.get("isCurrent") == "1" && v.len() > 1 { "  (current)" } else { "" })).collect();
         f.enable("set", sel.is_some());
         let mut tool = None;
+        f.bg = Color32::TRANSPARENT; // thanh nút phía trên vẽ trước form
         let (ev, close) = modal(ctx, "targets", "Manage Targets", vec2(212.0, 292.0), |ui| {
             for (i, (n, tip)) in [("add", "Add Target"), ("del", "Delete Target"), ("up", "Move Up"), ("down", "Move Down")].iter().enumerate() {
                 if ui::tool(ui, Rect::from_center_size(pos2(81.0 + 34.4 * i as f32, 24.0), vec2(24.0, 24.0)), &format!("coocox.builder.ui/manage/{n}"), ["+", "-", "^", "v"][i], tip, i == 0 || sel.is_some(), false) {
@@ -585,6 +605,7 @@ impl App {
         let ok = !f.text("what").is_empty() && self.proj.is_some();
         f.enable("ok", ok);
         f.enable("rep", false);
+        f.bg = Color32::TRANSPARENT; // tab phía trên vẽ trước form
         let (ev, close) = modal(ctx, "search", "Search", vec2(489.0, 347.0), |ui| {
             let p = ui.painter().clone();
             skin::Skin::Win10.tab(&p, Rect::from_min_size(pos2(10.0, 10.0), vec2(92.0, 22.0)), true, false);
@@ -597,7 +618,7 @@ impl App {
         let hit = |s: &str| ev.contains(&Ev::Click(s.into()));
         if ok && (hit("ok") || ev.iter().any(|e| matches!(e, Ev::Enter(_)))) {
             let (w, p, c) = (f.text("what").to_string(), f.text("pat").to_string(), f.checked("case"));
-            self.search(&w, &p, c);
+            self.search(&w, &p, c, "workspace");
             return false;
         }
         !(close || hit("cancel"))
@@ -674,6 +695,7 @@ impl App {
         });
         let hit = |s: &str| ev.contains(&Ev::Click(s.into()));
         let with = f.text("with").to_string();
+        self.found = (q.clone(), with.clone());
         let mut st = None;
         if let Some(e) = self.ed().filter(|_| on) {
             if at_hit && (hit("rep") || hit("repfind")) {
@@ -736,27 +758,63 @@ fn focus_first(ui: &Ui, f: &Form, id: &str) {
     }
 }
 
-fn prefs(ctx: &egui::Context, f: &mut Form, sel: &mut usize) -> bool {
-    const PAGES: [&str; 5] = ["C/C++", "General", "Help", "Run/Debug", "Team"];
-    for (id, ..) in PREFS.iter().map(|r| (r.1, 0)).filter(|r| r.0.starts_with(['l', 'g', 'p']) || r.0 == "clear") {
-        f.show_ctl(id, *sel == 0);
-    }
-    let (ev, close) = modal(ctx, "prefs", "Preferences", vec2(766.0, 511.0), |ui| {
-        ui.painter().rect_filled(Rect::from_min_size(pos2(0.0, 0.0), vec2(183.0, 461.0)), 0.0, Color32::WHITE);
-        ui.painter().vline(183.5, 0.0..=461.0, Stroke::new(1.0, hex(0xc8c8c8)));
-        skin::text(ui.painter(), pos2(196.0, 17.0), Align2::LEFT_CENTER, PAGES[*sel], skin::bold(13.0), Color32::BLACK);
-        for (i, p) in PAGES.iter().enumerate() {
-            let r = Rect::from_min_size(pos2(8.0, 30.0 + 16.0 * i as f32), vec2(170.0, 16.0));
-            if ui::tree_row(ui, ("pref", i), r, 0, None, "", p, *sel == i, skin::ide_font()).1.clicked() {
-                *sel = i;
+/// Đổ cấu hình vào trang General của Preferences.
+fn fill_prefs(f: &mut Form, c: &Cfg) {
+    f.set("e_tab", c.tab_width.to_string());
+    f.check("e_soft", c.spaces_for_tabs);
+    f.check("e_nums", c.line_numbers);
+    f.set("e_size", c.font_size.to_string());
+}
+/// Đọc trang General. Lỗi nếu số nằm ngoài khoảng cho phép.
+fn read_prefs(f: &Form, c: &mut Cfg) -> Result<(), String> {
+    let num = |id: &str, name: &str, lo: usize, hi: usize| f.text(id).trim().parse::<usize>().ok().filter(|n| (lo..=hi).contains(n)).ok_or(format!("{name} must be a number from {lo} to {hi}."));
+    let (tab, size) = (num("e_tab", "Displayed tab width", 1, 16)?, num("e_size", "Text font size", 6, 72)?);
+    (c.tab_width, c.font_size, c.spaces_for_tabs, c.line_numbers) = (tab, size, f.checked("e_soft"), f.checked("e_nums"));
+    Ok(())
+}
+
+impl App {
+    fn prefs(&mut self, ctx: &egui::Context, f: &mut Form, sel: &mut usize) -> bool {
+        const PAGES: [&str; 5] = ["C/C++", "General", "Help", "Run/Debug", "Team"];
+        for (_, id, ..) in PREFS {
+            match id.chars().next() {
+                _ if *id == "clear" => f.show_ctl(id, *sel == 0),
+                Some('l' | 'g' | 'p') => f.show_ctl(id, *sel == 0),
+                Some('e') => f.show_ctl(id, *sel == 1),
+                _ => {}
             }
         }
-        if *sel > 0 {
-            skin::text(ui.painter(), pos2(196.0, 47.0), Align2::LEFT_CENTER, "Expand the tree to edit preferences for a specific feature.", skin::ide_font(), Color32::BLACK);
+        let (ev, close) = modal(ctx, "prefs", "Preferences", vec2(766.0, 511.0), |ui| {
+            // form tô nền cả hộp nên phải vẽ trước cây bên trái
+            let ev = f.show(ui, Rect::from_min_size(pos2(0.0, 0.0), vec2(766.0, 511.0)), true);
+            ui.painter().rect_filled(Rect::from_min_size(pos2(0.0, 0.0), vec2(183.0, 461.0)), 0.0, Color32::WHITE);
+            ui.painter().vline(183.5, 0.0..=461.0, Stroke::new(1.0, hex(0xc8c8c8)));
+            skin::text(ui.painter(), pos2(196.0, 17.0), Align2::LEFT_CENTER, PAGES[*sel], skin::bold(13.0), Color32::BLACK);
+            for (i, p) in PAGES.iter().enumerate() {
+                let r = Rect::from_min_size(pos2(8.0, 30.0 + 16.0 * i as f32), vec2(170.0, 16.0));
+                if ui::tree_row(ui, ("pref", i), r, 0, None, "", p, *sel == i, skin::ide_font()).1.clicked() {
+                    *sel = i;
+                }
+            }
+            if *sel > 1 {
+                skin::text(ui.painter(), pos2(196.0, 47.0), Align2::LEFT_CENTER, "Expand the tree to edit preferences for a specific feature.", skin::ide_font(), Color32::BLACK);
+            }
+            ev
+        });
+        let hit = |s: &str| ev.contains(&Ev::Click(s.into()));
+        if hit("defaults") {
+            fill_prefs(f, &Cfg::default());
         }
-        f.show(ui, Rect::from_min_size(pos2(0.0, 0.0), vec2(766.0, 511.0)), true)
-    });
-    !(close || ev.contains(&Ev::Click("ok".into())) || ev.contains(&Ev::Click("cancel".into())))
+        if hit("ok") || hit("apply") {
+            if let Err(e) = read_prefs(f, &mut self.cfg) {
+                self.error("Preferences", e);
+                *sel = 1;
+                return true;
+            }
+            self.store();
+        }
+        !(close || hit("ok") || hit("cancel"))
+    }
 }
 
 fn boards(ui: &mut Ui, w: &mut Wizard, ix: &model::Index, r: Rect) {

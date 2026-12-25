@@ -127,6 +127,10 @@ def conv(o):
                        'x': d['x'] - lw - sp if left else d['x'],
                        'y': d['y'] + (d['h'] - lh) // 2 if left else d['y'] - lh - sp})
         if a: out[0]['anchors'] = d['anchors']
+    # Phim Tab di theo TabOrder, khong theo thu tu trong file: xep lai cac control co TabOrder vao dung cho cua chung
+    slots = [i for i, k in enumerate(kids) if 'TabOrder' in k[2]]
+    kids = list(kids)
+    for i, k in zip(slots, sorted((kids[i] for i in slots), key=lambda k: k[2]['TabOrder'])): kids[i] = k
     ch = [y for k in kids for y in conv(k)]
     full = [k[2] for k in kids if k[2].get('Align') == 'alClient']
     if d['kind'] == 'form' and 'ClientWidth' not in p and full: d.update(w=full[0]['Width'], h=full[0]['Height'])

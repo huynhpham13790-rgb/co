@@ -203,6 +203,7 @@ impl Console {
 #[derive(Default)]
 pub struct Hits {
     pub what: String,
+    scope: String,
     pub list: Vec<(PathBuf, Vec<(usize, String)>)>,
     pub sel: usize,
     y: f32,
@@ -255,7 +256,7 @@ impl App {
             View::Console => vec![
                 ("con-clear", "eclipse.ui.console/full/elcl16/clear_co", "Clear Console", true, false),
                 ("con-lock", "eclipse.ui.console/full/elcl16/lock_co", "Scroll Lock", true, self.con.lock),
-                ("con-pin", "eclipse.ui.console/full/elcl16/pin", "Pin Console", true, false),
+                ("con-pin", "eclipse.ui.console/full/elcl16/pin", "Pin Console", false, false),
             ],
             View::Semihosting => vec![("semi-clear", "eclipse.ui.console/full/elcl16/clear_co", "Clear", true, false)],
             View::Outline if self.ed_ref().is_some() => vec![
@@ -294,13 +295,29 @@ impl App {
         }
         if let Some((k, i)) = id.strip_prefix("tabsel:").and_then(|t| t.split_once(':')).and_then(|(a, b)| Some((a.parse::<usize>().ok()?, b.parse::<usize>().ok()?))) {
             if k == Slot::Editor as usize {
-                self.cur = i;
+                self.cur = i.min(self.pages.len().saturating_sub(1));
+                self.focus = Slot::Editor;
             } else {
                 self.p().act[k] = i;
             }
             return;
         }
+        if let Some(s) = id.strip_prefix("search-word:") {
+            if let Some(e) = self.ed_ref() {
+                let (a, b) = if e.text.has_sel() { e.text.range() } else { e.text.word_at(e.text.cur) };
+                let w = e.text.slice(a, b);
+                if !w.is_empty() && !w.contains('\n') {
+                    self.search(&w, "*", true, s);
+                }
+            }
+            return;
+        }
         match id {
+            "tree-menu" => {
+                let at = self.post.ctx.input(|i| i.pointer.interact_pos()).unwrap_or_default();
+                let on = self.proj.is_some();
+                self.context(at, vec![MenuItem::new("tree-collapse", "Collapse All").on(on), MenuItem::new("tree-link", "Link with Editor").check(self.link_ed).on(on)]);
+            }
             "tree-collapse" => self.tree_open = HashSet::from([String::new()]),
             "tree-link" => self.link_ed ^= true,
             "con-clear" => {
@@ -327,25 +344,11 @@ impl App {
                 }
             }
             "tab-close" => self.close_page(self.cur),
-            "tab-others" | "tab-all" => {
-                let keep = if id == "tab-all" { usize::MAX } else { self.cur };
-                for i in (0..self.pages.len()).rev() {
-                    if i != keep && !matches!(&self.pages[i], Page::File(f) if f.text.dirty()) {
-                        self.pages.remove(i);
-                    }
-                }
-                self.cur = self.cur.min(self.pages.len().saturating_sub(1));
-            }
+            "tab-others" => self.close_pages(true),
+            "tab-all" => self.close_pages(false),
             "tree-open" => {
                 if let Some(f) = self.sel_path().filter(|f| f.is_file()) {
                     self.open_file(&f, None);
-                }
-            }
-            "search-word" => {
-                if let Some(e) = self.ed_ref() {
-                    let (a, b) = if e.text.has_sel() { e.text.range() } else { e.text.word_at(e.text.cur) };
-                    let w = e.text.slice(a, b);
-                    self.search(&w, "*", true);
                 }
             }
             "hit-clear" => self.hits = Hits::default(),
@@ -405,10 +408,11 @@ impl App {
         let mut ev = vec![];
         if let Some(Page::File(f)) = self.pages.get_mut(cur) {
             let bps: Vec<(usize, bool)> = self.cfg.bps.iter().filter(|b| b.file == f.path).map(|b| (b.line, b.on && !self.cfg.skip_bps)).collect();
-            let env = Env { syms: &syms, bps: &bps, pc: pc.filter(|p| p.0 == f.path).map(|p| p.1), live, hover: &hover };
+            let env = Env { syms: &syms, bps: &bps, pc: pc.filter(|p| p.0 == f.path).map(|p| p.1), live, look: self.cfg.look(), occur: self.cfg.mark_occurrences, hover: &hover };
             ev = f.show(ui, r, &env);
         }
         self.ses = ses;
+        self.follow_edits();
         for e in ev {
             match e {
                 EdEv::Focus => self.focus = Slot::Editor,
@@ -435,7 +439,13 @@ impl App {
                         i("copy", "Copy\tCtrl+C").on(sel),
                         i("paste", "Paste\tCtrl+V"),
                         MenuItem::sep(),
-                        MenuItem::sub("Source", vec![i("comment", "Toggle Comment\tCtrl+/"), i("indent", "Correct Indentation\tCtrl+I"), i("indent", "Format\tCtrl+Shift+F")]),
+                        MenuItem::sub("Source", vec![
+                            i("comment", "Toggle Comment\tCtrl+/"),
+                            i("block", "Add Block Comment\tCtrl+Shift+/").on(sel),
+                            i("unblock", "Remove Block Comment\tCtrl+Shift+\\"),
+                            i("indent", "Correct Indentation\tCtrl+I"),
+                            i("format", "Format\tCtrl+Shift+F"),
+                        ]),
                         i("bp", "Toggle Breakpoint\tCtrl+Shift+B"),
                     ];
                     if self.ses.is_some() {
@@ -896,22 +906,42 @@ impl App {
         self.check(id);
     }
     fn check(&mut self, id: i64) {
+        self.bring(id, false);
+    }
+    /// Tick component hoặc thêm ví dụ. File trong project khác bản trong kho thì hỏi trước khi đè.
+    fn bring(&mut self, id: i64, example: bool) {
+        let Some(p) = &self.proj else { return };
+        let v = p.clash(&self.ix, &self.root, id, example);
+        if v.is_empty() {
+            return self.bring_now(id, example, false);
+        }
+        let more = if v.len() > 10 { format!("\n... ({} files)", v.len()) } else { String::new() };
+        self.ask3("File already exists", format!("These files already exist in the project and are different from the ones in the repository:\n\n{}{more}\n\nDo you want to overwrite them?", v[..v.len().min(10)].join("\n")), move |a, yes| a.bring_now(id, example, yes));
+        // lỡ tay bấm Enter thì không mất code
+        if let Some(m) = &mut self.msg {
+            m.default = 1;
+        }
+    }
+    fn bring_now(&mut self, id: i64, example: bool, over: bool) {
         let (ix, root) = (self.ix.clone(), self.root.clone());
-        let r = self.proj.as_mut().map(|p| p.check(&ix, &root, id));
-        self.comps_changed(r);
+        let Some(p) = &mut self.proj else { return };
+        match if example { p.add_example(&ix, &root, id, over) } else { p.check(&ix, &root, id, over) } {
+            Ok(v) if v.is_empty() => {}
+            Ok(v) => self.warn("Component", format!("Đã thêm, nhưng kho không có file của component mà nó cần: {}.\nKhi build có thể báo thiếu file hoặc undefined reference.", v.join(", "))),
+            Err(e) => self.error("Component", format!("{e:#}")),
+        }
+        self.save_project();
+        self.reload_syms();
     }
     fn uncheck(&mut self, id: i64) {
         let (ix, root) = (self.ix.clone(), self.root.clone());
-        let r = self.proj.as_mut().map(|p| p.uncheck(&ix, &root, id));
-        self.comps_changed(r);
-    }
-    fn comps_changed(&mut self, r: Option<anyhow::Result<()>>) {
-        if let Some(Err(e)) = r {
+        let had: Vec<PathBuf> = self.files().filter(|f| f.path.exists()).map(|f| f.path.clone()).collect();
+        if let Some(Err(e)) = self.proj.as_mut().map(|p| p.uncheck(&ix, &root, id)) {
             self.error("Component", format!("{e:#}"));
         }
         self.save_project();
-        // file của component vừa bỏ thì đóng tab
-        self.pages.retain(|p| !matches!(p, Page::File(f) if !f.path.exists()));
+        // file của component vừa bỏ thì đóng tab, trừ khi trong đó còn code chưa lưu
+        self.pages.retain(|p| !matches!(p, Page::File(f) if !f.text.dirty() && had.contains(&f.path) && !f.path.exists()));
         self.cur = self.cur.min(self.pages.len().saturating_sub(1));
         self.reload_syms();
     }
@@ -931,7 +961,7 @@ impl App {
         let mut left = ids.clone();
         let cap = |s: &str| {
             let l = s.to_lowercase();
-            l[..1].to_uppercase() + &l[1..]
+            l.chars().take(1).flat_map(char::to_uppercase).chain(l.chars().skip(1)).collect::<String>()
         };
         for (c, s, l) in ix.groups(chip, &[2, 5, 3, 4]) {
             let v: Vec<_> = l.iter().filter(|c| ids.contains(&c.id)).collect();
@@ -1028,9 +1058,7 @@ impl App {
             v.retain(|f| f.extension().is_some_and(|e| e == "c" || e == "h"));
             v.iter().for_each(|f| self.open_file(f, None));
         } else {
-            let root = self.root.clone();
-            let r = self.proj.as_mut().map(|p| p.add_example(&ix, &root, id));
-            self.comps_changed(r);
+            self.bring(id, true);
         }
     }
 
@@ -1094,7 +1122,7 @@ impl App {
                 }
             }
             if let Some(e) = self.ed() {
-                let l: String = e.text.lines[i.line].iter().collect();
+                let l: String = e.text.lines.get(i.line).map_or(String::new(), |l| l.iter().collect());
                 let c = l.find(&i.name).map_or(0, |b| l[..b].chars().count());
                 e.go((i.line, c), (i.line, c + i.name.chars().count()));
             }
@@ -1122,27 +1150,33 @@ impl App {
     }
 
     // ---------------------------------------------------------------- Search
-    pub fn search(&mut self, what: &str, pat: &str, case: bool) {
-        let Some(p) = &self.proj else { return };
+    /// scope: "workspace", "project" hay "file". Mỗi lúc chỉ mở một project nên workspace cũng là project đó.
+    pub fn search(&mut self, what: &str, pat: &str, case: bool, scope: &str) {
         let q = crate::text::Find { what: what.into(), case, ..Default::default() };
         let ok = |n: &str| pat.split(',').any(|p| glob(p.trim(), n));
-        let mut fs: Vec<PathBuf> = p.files().map(|f| p.dir.join(f.get("path"))).filter(|f| f.is_file()).collect();
+        let mut fs: Vec<PathBuf> = match (&self.proj, self.ed_ref()) {
+            (_, Some(e)) if scope == "file" => vec![e.path.clone()],
+            (Some(p), _) => p.files().filter(|f| f.get("type") != "2").map(|f| p.disk(f.get("path"))).filter(|f| f.is_file()).collect(),
+            _ => return,
+        };
         fs.sort();
         fs.dedup();
         let mut list = vec![];
         for f in fs.into_iter().filter(|f| ok(&f.file_name().unwrap_or_default().to_string_lossy())) {
-            let s = String::from_utf8_lossy(&std::fs::read(&f).unwrap_or_default()).into_owned();
+            // file đang mở thì tìm trong chữ trên màn hình, kể cả phần chưa lưu
+            let open = self.pages.iter().find_map(|p| if let Page::File(e) = p { Some(e).filter(|e| e.path == f) } else { None });
+            let s = open.map_or_else(|| editor::read(&f), |e| e.text.all());
             let v: Vec<(usize, String)> = s.lines().enumerate().filter(|(_, l)| !q.hits(&l.chars().collect::<Vec<_>>()).is_empty()).map(|(i, l)| (i, l.trim().replace('\t', " "))).collect();
             if !v.is_empty() {
-                list.push((model::normal(&f), v));
+                list.push((f, v));
             }
         }
-        self.hits = Hits { what: what.into(), list, sel: 0, y: 0.0 };
+        self.hits = Hits { what: what.into(), scope: scope.into(), list, sel: 0, y: 0.0 };
         self.show_view(View::Search);
     }
     fn search_view(&mut self, ui: &mut Ui, r: Rect) {
         let n: usize = self.hits.list.iter().map(|f| f.1.len()).sum();
-        let t = if self.hits.what.is_empty() { "No search results available. Start a search from the search dialog...".into() } else { format!("'{}' - {n} match{} in project", self.hits.what, if n == 1 { "" } else { "es" }) };
+        let t = if self.hits.what.is_empty() { "No search results available. Start a search from the search dialog...".into() } else { format!("'{}' - {n} match{} in {}", self.hits.what, if n == 1 { "" } else { "es" }, self.hits.scope) };
         skin::text(ui.painter(), r.min + vec2(4.0, 8.0), Align2::LEFT_CENTER, &t, skin::ide_font(), Color32::BLACK);
         let b = Rect::from_min_max(r.min + vec2(0.0, 17.0), r.max);
         let rows = n + self.hits.list.len();
@@ -1198,7 +1232,9 @@ impl App {
         }
         if self.link_ed {
             if let Some(e) = self.ed_ref() {
-                let rel = proj.files().find(|f| model::normal(&proj.dir.join(f.get("path"))) == e.path).map(|f| f.get("name").to_string());
+                // so không phân biệt hoa thường thay vì dò đĩa ở mỗi khung hình
+                let at = e.path.to_string_lossy().to_lowercase();
+                let rel = proj.files().find(|f| f.get("type") != "2" && model::normal(&proj.dir.join(f.get("path").replace('\\', "/"))).to_string_lossy().to_lowercase() == at).map(|f| f.get("name").to_string());
                 if let Some(s) = rel {
                     let mut k = String::new();
                     let parts: Vec<&str> = s.split('/').collect();
@@ -1231,6 +1267,19 @@ impl App {
         }
         let b = Rect::from_min_max(pos2(r.left(), head.bottom() + 1.0), r.max);
         let total = rows.len() as f32 * 16.0 + 4.0;
+        if live && self.focus == Slot::Left {
+            if let Some(k) = [Key::ArrowUp, Key::ArrowDown, Key::ArrowLeft, Key::ArrowRight, Key::Home, Key::End, Key::Enter].into_iter().find(|&k| crate::press(ui.ctx(), egui::Modifiers::NONE, k)) {
+                let at = self.tree_sel.last().and_then(|s| rows.iter().position(|r| r.1.path == *s));
+                if let Some(i) = self.tree_key(k, at, &rows) {
+                    self.tree_sel = vec![rows[i].1.path.clone()];
+                    let (y, h) = (i as f32 * 16.0, (b.height() - 20.0).max(0.0));
+                    let s = self.scroll("tree");
+                    *s = s.clamp((y - h).max(0.0), y);
+                }
+                // cây vừa mở hay đóng nhánh thì khung hình sau mới vẽ đúng
+                ui.ctx().request_repaint();
+            }
+        }
         let y0 = self.list_scroll(ui, "tree", b, total);
         let clip = ui.clip_rect();
         ui.set_clip_rect(clip.intersect(b));
@@ -1304,7 +1353,7 @@ impl App {
                     v.extend([i("close-project", "Close Project"), MenuItem::sep()]);
                 }
                 v.extend([
-                    i("rename", "Rename\tF2"),
+                    i("rename", "Rename\tF2").on(!e.path.is_empty()),
                     ic("refresh", "Refresh\tF5", "coocox.builder.ui/refresh"),
                     MenuItem::sep(),
                     i("properties", "Properties\tAlt+Enter"),
@@ -1316,6 +1365,32 @@ impl App {
                 self.context(at, v);
             }
             _ => {}
+        }
+    }
+    /// Phím mũi tên trong cây; trả về dòng được chọn.
+    fn tree_key(&mut self, k: Key, at: Option<usize>, rows: &[(usize, Entry)]) -> Option<usize> {
+        let Some(i) = at else { return Some(0) };
+        let (d, e) = &rows[i];
+        let kids = i == 0 || e.dir && !e.kids.is_empty();
+        let open = kids && self.tree_open.contains(&e.path);
+        match k {
+            Key::ArrowUp => Some(i.saturating_sub(1)),
+            Key::ArrowDown => Some((i + 1).min(rows.len() - 1)),
+            Key::Home => Some(0),
+            Key::End => Some(rows.len() - 1),
+            Key::ArrowRight if open => Some((i + 1).min(rows.len() - 1)),
+            Key::ArrowLeft if !open => rows[..i].iter().rposition(|r| r.0 < *d),
+            Key::Enter if !e.dir => {
+                self.view_cmd("tree-open");
+                None
+            }
+            // mở hoặc đóng nhánh
+            _ => {
+                if kids && !self.tree_open.remove(&e.path) {
+                    self.tree_open.insert(e.path.clone());
+                }
+                None
+            }
         }
     }
     pub fn sel_is_dir(&self) -> bool {
@@ -1344,7 +1419,7 @@ impl App {
         let Some(p) = &self.proj else { return };
         let g = self.sel_group();
         let d = if g.is_empty() || !p.dir.join(&g).is_dir() { p.dir.clone() } else { p.dir.join(&g) };
-        let Some(mut f) = rfd::FileDialog::new().set_title("Create a new file resource and add to project view").set_directory(d).add_filter("*.c", &["c"]).add_filter("*.h", &["h"]).add_filter("*.*", &["*"]).save_file() else { return };
+        let Some(mut f) = winkit::FileDialog::new().set_title("Create a new file resource and add to project view").set_directory(d).add_filter("*.c", &["c"]).add_filter("*.h", &["h"]).add_filter("*.*", &["*"]).save_file() else { return };
         if f.extension().is_none() {
             f.set_extension("c");
         }
@@ -1353,7 +1428,9 @@ impl App {
                 return self.error("Create New File", e.to_string());
             }
         }
-        self.proj.as_mut().unwrap().add_file(&g, &f);
+        if let Err(e) = self.proj.as_mut().unwrap().add_file(&g, &f) {
+            return self.error("Create New File", format!("{e:#}"));
+        }
         self.save_project();
         self.tree_open.insert(g);
         self.open_file(&f, None);
@@ -1363,11 +1440,14 @@ impl App {
         let g = self.sel_group();
         let p = self.proj.as_mut().unwrap();
         let t = format!("Add Files to - {}", if g.is_empty() { p.name() } else { &g });
-        if let Some(v) = rfd::FileDialog::new().set_title(t).set_directory(&p.dir).pick_files() {
-            v.iter().for_each(|f| p.add_file(&g, f));
+        if let Some(v) = winkit::FileDialog::new().set_title(t).set_directory(&p.dir).pick_files() {
+            let bad: Vec<String> = v.iter().filter_map(|f| p.add_file(&g, f).err()).map(|e| format!("{e:#}")).collect();
             self.tree_open.insert(g);
             self.save_project();
             self.reload_syms();
+            if !bad.is_empty() {
+                self.error("Add Files", bad.join("\n"));
+            }
         }
     }
     pub fn delete_sel(&mut self) {

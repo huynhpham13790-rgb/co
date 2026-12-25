@@ -162,7 +162,7 @@ impl Image {
         self.segs.first().map(|s| s.0).unwrap_or(0)
     }
     pub fn end(&self) -> u32 {
-        self.segs.last().map(|s| s.0 + s.1.len() as u32).unwrap_or(0)
+        self.segs.last().map(|s| s.0.saturating_add(s.1.len() as u32)).unwrap_or(0)
     }
     /// Số byte dữ liệu thật.
     pub fn len(&self) -> usize {
@@ -185,11 +185,11 @@ impl Image {
         self.segs.iter().flat_map(|s| &s.1).fold(0u32, |a, &b| a.wrapping_add(b as u32))
     }
     pub fn get(&self, addr: u32) -> Option<u8> {
-        self.segs.iter().find(|s| addr >= s.0 && addr < s.0 + s.1.len() as u32).map(|s| s.1[(addr - s.0) as usize])
+        self.segs.iter().find_map(|s| s.1.get(addr.checked_sub(s.0)? as usize).copied())
     }
     pub fn set(&mut self, addr: u32, v: u8) {
-        if let Some(s) = self.segs.iter_mut().find(|s| addr >= s.0 && addr < s.0 + s.1.len() as u32) {
-            s.1[(addr - s.0) as usize] = v;
+        if let Some(b) = self.segs.iter_mut().find_map(|s| s.1.get_mut(addr.checked_sub(s.0)? as usize)) {
+            *b = v;
         }
     }
 }

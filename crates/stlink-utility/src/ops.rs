@@ -1,6 +1,6 @@
 //! Luồng làm việc với chip: giao diện gửi việc vào hàng đợi, kết quả trả về qua kênh.
 use std::sync::mpsc::{channel, Receiver, Sender};
-use stm32_core::{flash, flash::OptionBytes, Info, Stage, Target};
+use stm32_core::{flash, flash::OptionBytes, Info, ResetKind, Stage, Target};
 
 /// Loại dòng nhật ký, đúng thứ tự màu của bản gốc.
 pub const INFO: u8 = 1;
@@ -17,16 +17,26 @@ pub enum Msg {
     Connected(Box<Info>, String),
     Lost,
     Mem(u32, Vec<u8>),
+    /// lần đọc lại của LiveUpdate
+    Live(u32, Vec<u8>),
+    LiveOff,
+    /// số sê-ri ST-LINK và phiên bản firmware của nó
+    Firmware(String, String),
     State(bool),
     Core(Box<[u32; 19]>, bool),
     Options(OptionBytes),
     /// nạp xong: thành công hay không
     Programmed(bool),
     Compared(Vec<(u32, Vec<u8>)>),
-    NeedUnlock,
+    /// chip đang chống đọc (true) hoặc khóa ghi, và việc sẽ làm nếu người dùng cho mở khóa
+    NeedUnlock(bool, Act),
     AutoStopped,
-    End,
+    /// xong một việc; true là việc đọc nền
+    End(bool),
 }
+
+/// Một việc ghi flash.
+pub type Act = Box<dyn FnOnce(&mut Target, &Out) + Send>;
 
 #[derive(Clone)]
 pub struct Out {
@@ -49,24 +59,26 @@ impl Out {
 pub type Job = Box<dyn FnOnce(&mut Option<Target>, &Out) + Send>;
 
 pub struct Worker {
-    tx: Sender<Job>,
+    tx: Sender<(bool, Job)>,
     pub rx: Receiver<Msg>,
     pub busy: usize,
+    /// Đang có một lượt đọc nền, không tính là bận để giao diện vẫn thao tác được.
+    pub quiet: bool,
 }
 
 impl Worker {
     pub fn new(ctx: &egui::Context) -> Self {
-        let (jtx, jrx) = channel::<Job>();
+        let (jtx, jrx) = channel::<(bool, Job)>();
         let (tx, rx) = channel();
         let out = Out { tx, ctx: ctx.clone() };
         std::thread::spawn(move || {
             let mut t: Option<Target> = None;
-            for j in jrx {
+            for (quiet, j) in jrx {
                 j(&mut t, &out);
-                out.send(Msg::End);
+                out.send(Msg::End(quiet));
             }
         });
-        Worker { tx: jtx, rx, busy: 0 }
+        Worker { tx: jtx, rx, busy: 0, quiet: false }
     }
     /// Nhả chip trước khi đóng chương trình.
     pub fn finish(&mut self) {
@@ -79,7 +91,11 @@ impl Worker {
     }
     pub fn run(&mut self, j: impl FnOnce(&mut Option<Target>, &Out) + Send + 'static) {
         self.busy += 1;
-        let _ = self.tx.send(Box::new(j));
+        let _ = self.tx.send((false, Box::new(j)));
+    }
+    pub fn run_quiet(&mut self, j: impl FnOnce(&mut Option<Target>, &Out) + Send + 'static) {
+        self.quiet = true;
+        let _ = self.tx.send((true, Box::new(j)));
     }
 }
 
@@ -100,7 +116,8 @@ pub fn ram_dump(t: &mut Target, out: &Out, addr: u32, size: usize) {
             Ok(b) => v.extend(b),
             Err(e) => {
                 // đọc nốt từng từ tới chỗ hỏng
-                while let Ok(b) = t.read_vec(addr.wrapping_add(v.len() as u32), 4) {
+                while v.len() < size {
+                    let Ok(b) = t.read_vec(addr.wrapping_add(v.len() as u32), 4) else { break };
                     v.extend(b);
                 }
                 if v.is_empty() {
@@ -114,10 +131,31 @@ pub fn ram_dump(t: &mut Target, out: &Out, addr: u32, size: usize) {
     out.send(Msg::Mem(addr, v));
 }
 
-pub fn state(t: &mut Target, out: &Out) {
-    if let Ok(h) = t.link.halted() {
-        out.send(Msg::State(h));
+/// Báo trạng thái nhân. Chip hoặc ST-LINK không còn trả lời thì bỏ kết nối.
+pub fn state(slot: &mut Option<Target>, out: &Out) {
+    let Some(t) = slot else { return };
+    match t.link.halted() {
+        Ok(h) => out.send(Msg::State(h)),
+        Err(_) if t.link.read32(0xe000_ed00).is_ok() => {}
+        Err(_) => {
+            *slot = None;
+            out.send(Msg::Lost);
+            out.pop(ERR, "Connection to device is lost!");
+        }
     }
+}
+
+/// Một lượt đọc của LiveUpdate. Hỏng thì tắt LiveUpdate, không báo lỗi lặp lại mãi.
+pub fn live(slot: &mut Option<Target>, out: &Out, a: u32, n: usize) {
+    let Some(t) = slot else { return };
+    match t.read_vec(a, n) {
+        Ok(v) => out.send(Msg::Live(a, v)),
+        Err(e) => {
+            out.send(Msg::LiveOff);
+            out.pop(ERR, e.to_string());
+        }
+    }
+    state(slot, out);
 }
 
 pub fn core(t: &mut Target, out: &Out) -> anyhow::Result<()> {
@@ -136,17 +174,48 @@ pub fn core(t: &mut Target, out: &Out) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// Kiểm tra trước khi ghi: RDP và WRP. false = dừng lại.
-pub fn guard(t: &mut Target, out: &Out) -> bool {
-    match flash::read_protection(&mut *t.link, &t.info) {
-        Ok(0) => true,
-        Ok(_) => {
-            out.send(Msg::NeedUnlock);
-            false
+/// Khóa đang cản việc ghi vào các vùng này: mức chống đọc, và có trang nào bị khóa ghi không.
+pub fn locks(t: &mut Target, zones: &[(u32, u32)]) -> anyhow::Result<(u8, bool)> {
+    // ghi RAM thì khóa flash không liên quan
+    if !zones.iter().any(|z| t.is_flash(z.0)) {
+        return Ok((0, false));
+    }
+    let l = flash::read_protection(&mut *t.link, &t.info)?;
+    Ok((l, l == 0 && t.write_protected(zones)?))
+}
+pub fn whole(t: &Target) -> (u32, u32) {
+    (0x0800_0000, t.info.flash_kb * 1024)
+}
+
+/// Làm một việc ghi flash. Chip đang khóa thì hỏi trước, người dùng đồng ý mới mở khóa rồi làm tiếp.
+pub fn guarded(t: &mut Target, out: &Out, zones: &[(u32, u32)], act: Act) {
+    match locks(t, zones) {
+        Ok((0, false)) => return act(t, out),
+        Ok((2, _)) => out.pop(ERR, "Read out protection Level 2 is activated.\nThe chip can not be programmed!"),
+        Ok((l, _)) => return out.send(Msg::NeedUnlock(l != 0, act)),
+        Err(e) => out.pop(ERR, e.to_string()),
+    }
+    out.send(Msg::Programmed(false));
+}
+
+/// Người dùng đã đồng ý: mở khóa rồi làm nốt việc đang chờ.
+pub fn unlocked(t: &mut Target, out: &Out, act: Act) {
+    if !matches!(flash::read_protection(&mut *t.link, &t.info), Ok(0)) {
+        if !unlock(t, out) {
+            return out.send(Msg::Programmed(false));
         }
+        out.log(OK, "Read out protection disabled.");
+    }
+    if !matches!(t.write_protected(&[whole(t)]), Ok(true)) {
+        return act(t, out);
+    }
+    out.log(WARN, "Disabling write protection...");
+    match t.without_wrp(|t| act(t, out)) {
+        Ok(()) => out.log(OK, "Write protection restored."),
         Err(e) => {
+            out.log(ERR, e.root_cause().to_string());
             out.pop(ERR, e.to_string());
-            false
+            out.send(Msg::Programmed(false));
         }
     }
 }
@@ -173,12 +242,13 @@ pub fn took(d: std::time::Duration) -> String {
 }
 
 /// Khối chương trình: ghi, kiểm tra, checksum, reset. Dùng cho hộp Download và Automatic Mode.
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy)]
 pub struct Plan {
     pub skip_erase: bool,
     pub skip_protect: bool,
     pub verify: bool,
-    pub reset: bool,
+    /// Chạy chương trình sau khi nạp, bằng cách reset này.
+    pub reset: Option<ResetKind>,
     pub full_sum: bool,
 }
 
@@ -210,34 +280,43 @@ pub fn program(t: &mut Target, img: &stm32_core::Image, p: Plan, out: &Out) -> b
     }
     out.log(INFO, format!("Programmed memory Checksum: 0x{:08X}", img.checksum()));
     if p.full_sum {
-        checksum(t, out, false);
+        checksum(t, out, None);
     }
-    if p.reset {
-        run_app(t, out);
+    if let Some(k) = p.reset {
+        run_app(t, out, k);
     }
     true
 }
 
-pub fn run_app(t: &mut Target, out: &Out) {
-    match t.link.reset(stm32_core::ResetKind::System, false) {
+pub fn run_app(t: &mut Target, out: &Out, k: ResetKind) {
+    match t.link.reset(k, false) {
         Ok(()) => out.log(OK, "Application is now running."),
         Err(_) => out.pop(ERR, "Unable to run application."),
     }
 }
 
-pub fn checksum(t: &mut Target, out: &Out, pop: bool) {
-    let n = t.info.flash_kb as usize * 1024;
-    match t.read_vec(0x0800_0000, n) {
+/// Tổng các byte của một vùng, None là cả flash.
+pub fn checksum(t: &mut Target, out: &Out, zone: Option<(u32, usize)>) {
+    let w = whole(t);
+    let (a, n) = zone.unwrap_or((w.0, w.1 as usize));
+    match t.read_vec(a, n) {
         Ok(v) => {
-            let s = v.iter().fold(0u32, |a, &b| a.wrapping_add(b as u32));
-            out.send(Msg::Log(format!("Flash memory [0x08000000:0x{:08X}] Checksum: 0x{s:08X}", 0x0800_0000 + n), NOTE, pop));
+            let s = v.iter().fold(0u32, |s, &b| s.wrapping_add(b as u32));
+            let what = if zone.is_none() { "Flash memory" } else { "Memory" };
+            out.log(NOTE, format!("{what} [0x{a:08X}:0x{:08X}] Checksum: 0x{s:08X}", a as usize + n));
         }
         Err(e) => out.pop(ERR, e.to_string()),
     }
 }
 
+/// Vùng cần điền phải nằm trọn trong flash, hoặc từ RAM trở lên.
+pub fn can_fill(flash_kb: u32, a: u32, n: usize) -> bool {
+    let end = a as u64 + n as u64;
+    if a >= 0x2000_0000 { end <= 1 << 32 } else { a >= 0x0800_0000 && end <= 0x0800_0000 + flash_kb as u64 * 1024 }
+}
+
 /// Nối với chip và ghi đủ các dòng nhật ký như bản gốc.
-pub fn connect(t: &mut Option<Target>, out: &Out, cfg: &stm32_core::ConnectCfg, low_power: bool) -> bool {
+pub fn connect(t: &mut Option<Target>, out: &Out, cfg: &stm32_core::ConnectCfg, reset: ResetKind, low_power: bool) -> bool {
     *t = None;
     // đầu nạp đã lưu không còn cắm thì dùng cái đang có
     let mut cfg = cfg.clone();
@@ -245,7 +324,7 @@ pub fn connect(t: &mut Option<Target>, out: &Out, cfg: &stm32_core::ConnectCfg, 
         cfg.serial = None;
     }
     let cfg = &cfg;
-    match stm32_core::connect(cfg) {
+    match stm32_core::target::connect_with(cfg, reset) {
         Ok(mut n) => {
             let i = n.info.clone();
             out.log(INFO, format!("ST-LINK SN : {}", i.serial));
@@ -297,5 +376,92 @@ pub fn connect(t: &mut Option<Target>, out: &Out, cfg: &stm32_core::ConnectCfg, 
             out.send(Msg::Lost);
             false
         }
+    }
+}
+
+#[cfg(test)]
+pub mod tests {
+    use super::*;
+    use stm32_core::{sim::Sim, target::sim_target, Image};
+
+    pub const FLASH: u32 = 0x0800_0000;
+    pub fn chip() -> Target {
+        sim_target(Sim::f051r8())
+    }
+    /// Đặt mức chống đọc và byte WRP đầu tiên.
+    pub fn lock(t: &mut Target, level: u8, wrp: u8) {
+        let mut o = flash::read_options(&mut *t.link, &t.info).unwrap();
+        o.set_level(t.info.dev_id, level);
+        o.wrp[0] = wrp;
+        flash::write_options(&mut *t.link, &t.info, &o).unwrap();
+    }
+    fn out() -> (Out, Receiver<Msg>) {
+        let (tx, rx) = channel();
+        (Out { tx, ctx: Default::default() }, rx)
+    }
+    fn plan() -> Plan {
+        Plan { skip_erase: false, skip_protect: false, verify: true, reset: Some(ResetKind::System), full_sum: false }
+    }
+    /// Chạy như hộp Download: hỏi mở khóa thì đồng ý. Trả về (có hỏi không, kết quả nạp).
+    fn download(t: &mut Target, img: &Image) -> (Option<bool>, bool) {
+        let (o, rx) = out();
+        let i = img.clone();
+        guarded(t, &o, &[(img.start(), img.len() as u32)], Box::new(move |t, o| {
+            let ok = program(t, &i, plan(), o);
+            o.send(Msg::Programmed(ok));
+        }));
+        let mut asked = None;
+        let mut done = false;
+        while let Ok(m) = rx.try_recv() {
+            match m {
+                Msg::NeedUnlock(read, act) => {
+                    asked = Some(read);
+                    unlocked(t, &o, act);
+                }
+                Msg::Programmed(ok) => done = ok,
+                _ => {}
+            }
+        }
+        (asked, done)
+    }
+
+    #[test]
+    fn programming_goes_on_after_unlocking() {
+        let img = Image::from_segs(vec![(FLASH, (0..=255).collect())]).unwrap();
+        let mut t = chip();
+        assert_eq!(download(&mut t, &img), (None, true));
+        lock(&mut t, 0, 0xfe);
+        assert_eq!(download(&mut t, &img), (Some(false), true));
+        assert!(t.write_protected(&[(FLASH, 1)]).unwrap(), "khóa ghi phải được trả lại");
+        lock(&mut t, 1, 0xfe);
+        assert_eq!(download(&mut t, &img), (Some(true), true));
+        assert_eq!(flash::read_protection(&mut *t.link, &t.info).unwrap(), 0);
+        assert_eq!(t.compare(&img, &mut |_, _| {}).unwrap(), None);
+        // RAM vẫn ghi được khi flash bị khóa
+        lock(&mut t, 1, 0xff);
+        assert_eq!(locks(&mut t, &[(0x2000_0000, 4)]).unwrap(), (0, false));
+    }
+
+    #[test]
+    fn checksum_covers_only_the_zone() {
+        let mut t = chip();
+        t.program(&Image::from_segs(vec![(FLASH, vec![1, 2, 3, 4])]).unwrap(), Default::default(), &mut |_, _| {}).unwrap();
+        let sum = |t: &mut Target, z| {
+            let (o, rx) = out();
+            checksum(t, &o, z);
+            match rx.try_recv() {
+                Ok(Msg::Log(s, ..)) => s,
+                _ => panic!(),
+            }
+        };
+        assert_eq!(sum(&mut t, Some((FLASH + 1, 2))), "Memory [0x08000001:0x08000003] Checksum: 0x00000005");
+        assert!(sum(&mut t, None).ends_with(&format!("0x{:08X}", 10 + 0xff * (0x1_0000 - 4))));
+    }
+
+    #[test]
+    fn fill_range() {
+        assert!(can_fill(64, FLASH, 0x1_0000) && can_fill(64, 0x2000_0000, 16));
+        assert!(!can_fill(64, FLASH + 1, 0x1_0000) && !can_fill(64, 0, 16) && !can_fill(64, 0x07ff_fff0, 32));
+        assert!(!can_fill(64, 0xffff_fff0, 32));
     }
 }

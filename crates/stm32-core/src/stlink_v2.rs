@@ -23,6 +23,7 @@ const HALT: u32 = 2;
 const STEP: u32 = 4;
 const MASKINTS: u32 = 8;
 const S_HALT: u32 = 1 << 17;
+const S_RESET_ST: u32 = 1 << 25;
 const VC_RESET: u32 = 1;
 
 const RAM: u32 = 0x2000_0000;
@@ -210,6 +211,9 @@ pub fn version(serial: &str) -> Result<Option<Version>> {
 }
 
 pub fn connect(cfg: &ConnectCfg, p: &ProbeInfo) -> Result<Target> {
+    connect_with(cfg, p, ResetKind::System)
+}
+pub fn connect_with(cfg: &ConnectCfg, p: &ProbeInfo, reset: ResetKind) -> Result<Target> {
     let (mut u, ver) = Usb::open(&p.serial).transpose().context("No ST-LINK device detected on the USB")?.context("ST-Link device USB connection failure")?;
     if ver.j < 15 {
         bail!("Old ST-LINK firmware detected!\nPlease upgrade it from ST-LINK->'Firmware update' menu.");
@@ -260,7 +264,7 @@ pub fn connect(cfg: &ConnectCfg, p: &ProbeInfo) -> Result<Target> {
         l.bps = vec![None; n];
         l.arm()?;
         if cfg.mode == Mode::Normal {
-            l.reset(ResetKind::System, true)?;
+            l.reset(reset, true)?;
         }
         let flash_kb = if kb == 0 || kb == 0xffff { dev.default_kb } else { kb };
         Ok(Info { probe: ver.to_string(), serial: p.serial.clone(), voltage: volt, khz, dev_id, rev_id: (id >> 16) as u16, flash_kb, dev, sim: false })
@@ -491,6 +495,11 @@ impl Link for Old {
                 self.u.nrst(0)?;
                 std::thread::sleep(Duration::from_millis(20));
                 self.u.nrst(1)?;
+                // Dây NRST có thể không nối: chip chưa hề reset thì reset bằng phần mềm.
+                // Bit này tự xóa khi đọc, lần đọc ở đầu hàm đã xóa phần cũ.
+                if !self.u.get(DHCSR).is_ok_and(|v| v & S_RESET_ST != 0) {
+                    let _ = self.u.set(AIRCR, 0x05fa_0004);
+                }
             }
             // yêu cầu reset có thể cắt ngang chính lệnh ghi này
             ResetKind::Core if self.v7 => drop(self.u.set(AIRCR, 0x05fa_0001)),

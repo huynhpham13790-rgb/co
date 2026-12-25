@@ -12,6 +12,9 @@
 | `winkit/src/dialog.rs` | hộp thoại và hộp thông báo, mỗi hộp là một cửa sổ |
 | `winkit/src/menu.rs` | thanh menu, menu chuột phải |
 | `winkit/src/scroll.rs` | thanh cuộn cho các bảng tự vẽ |
+| `winkit/src/ime.rs` | giữ đúng thứ tự giữa chữ của bộ gõ tiếng Việt với phím và chuột |
+| `winkit/src/files.rs` | hộp Open, Save As, chọn thư mục kiểu Windows, chạy ở tiến trình con |
+| `winkit/src/wm.rs` | nói với trình quản lý cửa sổ (X11): hộp thoại thuộc cửa sổ nào, lấy bàn phím |
 | `winkit/src/assets.rs` | thư mục dữ liệu, cấu hình, icon |
 | `winkit/tests/docs.rs` | kiểm tra tài liệu khớp với code |
 
@@ -21,7 +24,7 @@
 |---|---|
 | `hercules/src/main.rs` | cửa sổ chính, bảy tab, menu, lưu cấu hình |
 | `hercules/src/codec.rs` | cú pháp chuỗi gửi, cách hiện ký tự, lọc NVT |
-| `hercules/src/net.rs` | cổng nối tiếp, TCP, UDP trên luồng riêng |
+| `hercules/src/net.rs` | cổng nối tiếp, TCP, UDP: luồng đọc và luồng ghi riêng; mạng của máy |
 
 ## stm32-core — lõi dùng chung
 
@@ -67,7 +70,7 @@
 | `coide/src/run.rs` | nối giao diện với build, nạp, xóa, debug |
 | `coide/src/debug.rs` | phiên debug trên luồng riêng |
 | `coide/src/dbgui.rs` | các khung khi debug |
-| `coide/src/tests.rs` | test project, component, build |
+| `coide/src/tests.rs` | test project, component, build, và chạy cả chương trình không mở cửa sổ |
 
 ## stm32-setup — nhập dữ liệu từ bộ cài gốc
 

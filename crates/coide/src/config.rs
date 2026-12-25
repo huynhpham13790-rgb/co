@@ -357,7 +357,8 @@ impl Config {
     pub fn load(&mut self, p: &Project, fam: &str) {
         let [c, l, o, u, d, w] = &mut self.forms[..] else { return };
         c.select("opt", p.opt("Compile", "OptimizationLevel").parse().unwrap_or(0));
-        c.select("fpu", p.opt("Compile", "FPU").parse().unwrap_or(0));
+        let fpu = Some(p.opt("Compile", "FPU")).filter(|s| !s.is_empty()).unwrap_or(p.opt("Compile", "UseFPU"));
+        c.select("fpu", fpu.parse().unwrap_or(0));
         c.enable("fpu", fam.contains("M4"));
         c.check("cpp", p.on("Compile", "SupportCPlusplus"));
         c.s("inc").items = p.list("Compile", "Includepaths");
@@ -421,6 +422,14 @@ impl Config {
         }
         w.s("alg").items = vec!["file Path".into(), model::repo_root().join("flash").join(p.opt("Debug", "defaultAlgorithm")).display().to_string()];
         self.strings(p, fam);
+    }
+    /// Ô vùng nhớ ghi sai số, chưa được ghi vào project.
+    pub fn bad_mem(&self) -> Option<String> {
+        let f = &self.forms[1];
+        ["IROM1", "IROM2", "IRAM1", "IRAM2"].iter().flat_map(|n| [(n, "s", "start"), (n, "l", "size")]).find_map(|(n, k, t)| {
+            let s = f.text(&format!("{n}.{k}"));
+            (!s.trim().is_empty() && model::num(s).is_none()).then(|| format!("Invalid {n} {t}: '{s}'"))
+        })
     }
     /// Cập nhật chuỗi lệnh compiler/linker và trạng thái bật tắt.
     fn strings(&mut self, p: &Project, fam: &str) {
@@ -515,7 +524,9 @@ impl App {
         ui.set_clip_rect(clip.intersect(body));
         let ev = c.forms[k].show(ui, Rect::from_min_size(area.min, vec2(area.width(), H as f32)), live);
         ui.set_clip_rect(clip);
-        // tiêu đề bị form đè nền trắng
+        if let Some(t) = c.bad_mem().filter(|_| k == 1) {
+            skin::text(ui.painter(), box_.min + vec2(120.0, 9.0), Align2::LEFT_CENTER, &t, skin::ide_font(), Color32::RED);
+        }
         let changed = !ev.is_empty();
         for e in ev {
             self.config_event(c, k, e);
@@ -579,14 +590,14 @@ impl App {
                 "def+" => self.dlg = Some(crate::dialogs::Dlg::input("Defined symbols (-D)", "Enter Value", "", |a, s| a.add_item("Compile", "DefinedSymbols", &s))),
                 "inc+" => {
                     let d = self.proj.as_ref().unwrap().dir.clone();
-                    if let Some(x) = rfd::FileDialog::new().set_title("Add directory path").set_directory(&d).pick_folder() {
+                    if let Some(x) = winkit::FileDialog::new().set_title("Add directory path").set_directory(&d).pick_folder() {
                         let s = rel(self.proj.as_ref().unwrap(), &x);
                         f.s("inc").items.push(if s.is_empty() { ".".into() } else { s });
                     }
                 }
                 _ => {
                     let d = self.proj.as_ref().unwrap().dir.clone();
-                    for x in rfd::FileDialog::new().set_title("Add library").set_directory(&d).add_filter("*.a", &["a"]).pick_files().unwrap_or_default() {
+                    for x in winkit::FileDialog::new().set_title("Add library").set_directory(&d).add_filter("*.a", &["a"]).pick_files().unwrap_or_default() {
                         let s = rel(self.proj.as_ref().unwrap(), &x);
                         f.s("libs").items.push(s);
                     }
@@ -601,19 +612,26 @@ impl App {
             }
         }
         if click && id == "sct.." {
-            if let Some(x) = rfd::FileDialog::new().set_title("Select Link File").add_filter("*.ld", &["ld"]).pick_file() {
+            if let Some(x) = winkit::FileDialog::new().set_title("Select Link File").add_filter("*.ld", &["ld"]).pick_file() {
                 f.set("sct", &x.display().to_string());
             }
         }
         if click && id == "path.." {
-            if let Some(x) = rfd::FileDialog::new().set_title("Select Output Folder").set_directory(&self.proj.as_ref().unwrap().dir).pick_folder() {
+            if let Some(x) = winkit::FileDialog::new().set_title("Select Output Folder").set_directory(&self.proj.as_ref().unwrap().dir).pick_folder() {
                 let s = rel(self.proj.as_ref().unwrap(), &x);
                 f.set("path", &format!("{}/", if s.is_empty() { "." } else { &s }));
             }
         }
         if click && id.len() == 4 && id.ends_with("..") && k == 3 {
-            if let Some(x) = rfd::FileDialog::new().set_title("Select an executable file").pick_file() {
+            if let Some(x) = winkit::FileDialog::new().set_title("Select an executable file").pick_file() {
                 f.set(&id[..2], &x.display().to_string());
+            }
+        }
+        if click && id == "algd" {
+            if let (Some(m), Some(p)) = (self.ix.mcu(self.proj.as_ref().map_or(0, |p| p.device().0)), &mut self.proj) {
+                p.set_opt("Debug", "defaultAlgorithm", &model::default_algo(m));
+                let s = model::repo_root().join("flash").join(p.opt("Debug", "defaultAlgorithm")).display().to_string();
+                f.s("alg").items = vec!["file Path".into(), s];
             }
         }
         if click && matches!(id, "alg+" | "alg-") {
@@ -663,7 +681,7 @@ impl App {
                 s.set("type", bit(own));
                 s.set("path", &if own { f.text("sct").to_string() } else { format!("../../configuration/programdata/{name}/arm-gcc-link.ld") });
                 if click && id == "sctedit" && own {
-                    let x = p.dir.join(f.text("sct"));
+                    let x = p.disk(f.text("sct"));
                     self.open_file(&x, None);
                 }
             }

@@ -18,7 +18,9 @@ Cửa sổ của Hercules và ST-LINK Utility được mô tả bằng JSON tron
 
 CoIDE là chương trình Eclipse, không có resource kiểu đó. Bố cục nằm trong code (`coide/src/ui.rs`, `config.rs`, `dialogs.rs`), số đo lấy từ ảnh chụp bản gốc.
 
-Mỗi hộp thoại là một cửa sổ hệ điều hành (viewport của egui), kéo ra ngoài cửa sổ chính được.
+Mỗi hộp thoại là một cửa sổ hệ điều hành (viewport của egui), kéo ra ngoài cửa sổ chính được. `wm.rs` khai với trình quản lý cửa sổ rằng hộp thoại thuộc cửa sổ nào để nó luôn nằm trên.
+
+Chương trình luôn chạy qua X11, trên Wayland là qua XWayland, để desktop tự vẽ khung cửa sổ. Hộp chọn file (`winkit::FileDialog`) là chính chương trình đó chạy thêm một tiến trình với biến `STM32_HOP_FILE`; hàm gọi đứng chờ tới khi hộp đóng. Lý do của cả hai ở [ADR-008](decisions/ADR-008-x11-va-hop-chon-file.md).
 
 ## Luồng
 
@@ -26,7 +28,7 @@ Giao diện chạy ở luồng chính và không bao giờ chờ chip.
 
 - ST-LINK Utility: `ops.rs` giữ một luồng và hàng đợi việc. Giao diện gửi một hàm vào, kết quả trả về bằng `Msg`.
 - CoIDE: build, nạp, xóa chạy ở luồng tạm (`run.rs`), gửi trả hàm `Act` để chạy trên `App`. Phiên debug (`debug.rs`) có luồng riêng giữ kết nối; giao diện đọc bộ nhớ qua bộ đệm, phần chưa có thì hiện ở khung hình sau.
-- Hercules: mỗi kết nối một luồng đọc trong `net.rs`.
+- Hercules: mỗi kết nối một luồng đọc và một luồng ghi trong `net.rs`.
 
 Đừng gọi hàm khác của `egui::Context` bên trong `ctx.input(...)` hay `ctx.memory_mut(...)`: egui khóa không cho vào lại và chương trình sẽ treo.
 

@@ -132,6 +132,22 @@ pub const MAIN_C: &str = "\nint main(void)\n{\n\n    while(1)\n    {\n    }\n}\n
 pub struct Project {
     pub dir: PathBuf,
     pub root: Node,
+    /// File .coproj đã mở; tên file có thể khác tên ghi bên trong.
+    pub path: PathBuf,
+}
+
+/// Tìm đường dẫn không phân biệt hoa thường, vì project chép từ Windows có thể ghi khác tên thật.
+pub fn any_case(p: PathBuf) -> PathBuf {
+    if p.exists() {
+        return p;
+    }
+    let mut o = PathBuf::new();
+    for c in p.components() {
+        let n = o.join(c);
+        let same = |e: std::fs::DirEntry| e.file_name().to_string_lossy().to_lowercase() == c.as_os_str().to_string_lossy().to_lowercase();
+        o = if n.exists() { n } else { std::fs::read_dir(&o).ok().and_then(|d| d.flatten().find_map(|e| Some(e.path()).filter(|_| same(e)))).unwrap_or(n) };
+    }
+    o
 }
 
 /// So tên file như Collator của Java: không phân biệt hoa thường, '_' đứng trước '.'.
@@ -149,23 +165,35 @@ pub struct Entry {
     pub kids: Vec<Entry>,
 }
 
+/// (địa chỉ, độ dài) của vùng FLASH hay RAM thứ id trong mô tả chip.
+fn mem_area(mcu: &Mcu, flash: bool, id: i64) -> Option<(String, String)> {
+    mcu.mem.iter().find_map(|m| {
+        let v: serde_json::Value = serde_json::from_str(m).ok()?;
+        (v["id"].as_i64()? == id && (v["type"].as_str()? == "FLASH") == flash).then(|| (v["start"].as_str().unwrap_or("").to_string(), v["size"].as_str().unwrap_or("").to_string()))
+    })
+}
+/// File thuật toán nạp CoIDE chọn sẵn cho chip.
+pub fn default_algo(mcu: &Mcu) -> String {
+    let kb = mem_area(mcu, true, 0).and_then(|m| num(&m.1)).unwrap_or(0) / 1024;
+    format!("{}xx_{kb}.elf", mcu.name.get(..8).unwrap_or(&mcu.name))
+}
+
 impl Project {
     pub fn name(&self) -> &str {
         self.root.get("name")
     }
     pub fn file(&self) -> PathBuf {
-        self.dir.join(format!("{}.coproj", self.name()))
+        self.path.clone()
+    }
+    /// Đường dẫn trên đĩa của một đường dẫn ghi trong .coproj.
+    pub fn disk(&self, path: &str) -> PathBuf {
+        any_case(normal(&self.dir.join(path.replace('\\', "/"))))
     }
 
     /// Phần tử Target mặc định cho một chip.
     fn target_node(name: &str, mcu: &Mcu, mfr_id: i64, board: Option<&Board>) -> Node {
         let o = |n: &str, v: &str| Node::new("Option", &[("name", n), ("value", v)]);
-        let mem = |fl: bool, id: i64| {
-            mcu.mem.iter().find_map(|m| {
-                let v: serde_json::Value = serde_json::from_str(m).ok()?;
-                (v["id"].as_i64()? == id && (v["type"].as_str()? == "FLASH") == fl).then(|| (v["start"].as_str().unwrap_or("").to_string(), v["size"].as_str().unwrap_or("").to_string()))
-            })
-        };
+        let mem = |fl, id| mem_area(mcu, fl, id);
         let area = |n: &str, fl: bool, id: i64| {
             let (s, l) = mem(fl, id).unwrap_or_default();
             Node::new("Memory", &[("name", n), ("type", if fl { "ReadOnly" } else { "ReadWrite" }), ("size", &l), ("startValue", &s)])
@@ -173,7 +201,6 @@ impl Project {
         let mut defs = vec![Node::new("Define", &[("name", &mcu.name)])];
         defs.extend(mcu.micro.split(',').map(str::trim).filter(|s| !s.is_empty()).map(|m| Node::new("Define", &[("name", m)])));
         let dbg = |n: &str, v: &str| o(&format!("org.coocox.codebugger.gdbjtag.core{n}"), v);
-        let kb = mem(true, 0).and_then(|m| num(&m.1)).unwrap_or(0) / 1024;
         Node::new("Target", &[("name", name), ("isCurrent", "1")]).with(vec![
             Node::new(
                 "Device",
@@ -228,14 +255,14 @@ impl Project {
                 dbg(".autoDownload", "1"),
                 dbg(".verify", "1"),
                 dbg(".downloadFuction", "Erase Effected"),
-                dbg(".defaultAlgorithm", &format!("{}xx_{kb}.elf", mcu.name.get(..8).unwrap_or(&mcu.name))),
+                dbg(".defaultAlgorithm", &default_algo(mcu)),
             ]),
             Node::new("ExcludeFile", &[]),
         ])
     }
     /// Đổi chip của target hiện tại: thay Device, vùng nhớ, ký hiệu chip và file thuật toán nạp.
     pub fn set_device(&mut self, old: Option<&Mcu>, mcu: &Mcu, mfr_id: i64) {
-        let new = Project { dir: self.dir.clone(), root: Node::default().with(vec![Self::target_node("x", mcu, mfr_id, None)]) };
+        let new = Project { dir: self.dir.clone(), path: self.path.clone(), root: Node::default().with(vec![Self::target_node("x", mcu, mfr_id, None)]) };
         let gone: Vec<&str> = old.map_or(vec![], |m| std::iter::once(m.name.as_str()).chain(m.micro.split(',').map(str::trim)).collect());
         let mut defs = new.list("Compile", "DefinedSymbols");
         defs.extend(self.list("Compile", "DefinedSymbols").into_iter().filter(|d| !gone.contains(&d.as_str())));
@@ -252,6 +279,7 @@ impl Project {
         let target = Self::target_node(name, mcu, mfr_id, board);
         let mut p = Project {
             dir: dir.into(),
+            path: dir.join(format!("{name}.coproj")),
             root: Node::new("Project", &[("version", "2G - 1.7.8"), ("name", name)]).with(vec![target, Node::new("Components", &[("path", "./")]), Node::new("Files", &[])]),
         };
         let main = dir.join("main.c");
@@ -268,8 +296,9 @@ impl Project {
         let root = Node::parse(&String::from_utf8_lossy(&s))?;
         ensure!(root.tag == "Project" && root.kid("Target").is_some(), "{} is not a CoIDE project", file.display());
         // thư mục chứa file mới là gốc, kể cả khi project chép từ Windows sang
-        let dir = std::fs::canonicalize(file)?.parent().context("path")?.to_path_buf();
-        Ok(Project { dir, root })
+        let path = std::fs::canonicalize(file)?;
+        let dir = path.parent().context("path")?.to_path_buf();
+        Ok(Project { dir, root, path })
     }
     pub fn save(&self) -> Result<()> {
         std::fs::write(self.file(), self.root.to_xml()).with_context(|| self.file().display().to_string())
@@ -349,7 +378,7 @@ impl Project {
     /// Đường dẫn thật của một file trong cây.
     pub fn real(&self, vpath: &str) -> PathBuf {
         let p = self.files().find(|f| f.get("name") == vpath && f.get("type") != "2").map_or(vpath, |f| f.get("path"));
-        self.dir.join(p.replace('\\', "/"))
+        self.disk(p)
     }
     pub fn add_group(&mut self, vpath: &str) {
         if !vpath.is_empty() && !self.files().any(|f| f.get("name") == vpath) {
@@ -366,27 +395,34 @@ impl Project {
             self.root.at("Files").kids.push(Node::new("File", &[("name", vpath), ("path", path), ("type", "1")]));
         }
     }
-    /// Thêm một file có sẵn trên máy vào nhóm.
-    pub fn add_file(&mut self, group: &str, f: &Path) {
+    /// Thêm một file có sẵn trên máy vào nhóm. Lỗi nếu nhóm đã có file khác cùng tên.
+    pub fn add_file(&mut self, group: &str, f: &Path) -> Result<()> {
         let n = f.file_name().unwrap_or_default().to_string_lossy().into_owned();
         let v = if group.is_empty() { n } else { format!("{group}/{n}") };
+        if self.files().any(|x| x.get("name") == v) {
+            ensure!(self.real(&v) == any_case(normal(f)), "'{v}' already exists in the project ({}).", self.real(&v).display());
+        }
         self.add_path(&v, &relative(&self.dir, f));
+        Ok(())
     }
     /// Bỏ file hoặc cả nhóm khỏi project; trả về đường dẫn thật của các file đã bỏ.
     pub fn remove(&mut self, vpath: &str) -> Vec<PathBuf> {
         let pre = format!("{vpath}/");
         let hit = |f: &Node| f.get("name") == vpath || f.get("name").starts_with(&pre);
-        let out = self.files().filter(|f| hit(f) && f.get("type") != "2").map(|f| self.dir.join(f.get("path"))).collect();
+        let out = self.files().filter(|f| hit(f) && f.get("type") != "2").map(|f| self.disk(f.get("path"))).collect();
         self.root.at("Files").kids.retain(|f| !hit(f));
         out
     }
     pub fn rename(&mut self, vpath: &str, to: &str) -> Result<()> {
+        ensure!(!to.trim().is_empty() && !to.contains(['/', '\\']) && to != "." && to != "..", "'{to}' is not a valid name.");
         let new = vpath.rsplit_once('/').map_or(to.to_string(), |(d, _)| format!("{d}/{to}"));
         ensure!(!self.files().any(|f| f.get("name") == new), "{to} already exists.");
         let old = self.real(vpath);
         let is_file = self.files().any(|f| f.get("name") == vpath && f.get("type") != "2");
         if is_file {
             let dst = old.with_file_name(to);
+            // rename của Linux đè lên file có sẵn mà không hỏi
+            ensure!(!dst.exists(), "{} already exists.", dst.display());
             std::fs::rename(&old, &dst)?;
             let rel = relative(&self.dir, &dst);
             for f in self.root.at("Files").kids.iter_mut().filter(|f| f.get("name") == vpath) {
@@ -439,7 +475,7 @@ impl Project {
         v
     }
     pub fn by_ext(&self, ext: &[&str]) -> Vec<PathBuf> {
-        self.files().filter(|f| f.get("type") != "2" && !self.excluded(f.get("name"))).map(|f| normal(&self.dir.join(f.get("path").replace('\\', "/")))).filter(|p| p.extension().and_then(|e| e.to_str()).is_some_and(|e| ext.contains(&e))).collect()
+        self.files().filter(|f| f.get("type") != "2" && !self.excluded(f.get("name"))).map(|f| self.disk(f.get("path"))).filter(|p| p.extension().and_then(|e| e.to_str()).is_some_and(|e| ext.contains(&e))).collect()
     }
 
     // ----------------------------------------------------------- component
@@ -449,18 +485,43 @@ impl Project {
     pub fn has(&self, id: i64) -> bool {
         self.comps().contains(&id)
     }
-    /// Tick một component cùng mọi thứ nó cần: chép file, thêm macro. File đã có thì giữ nguyên.
-    pub fn check(&mut self, ix: &Index, root: &Path, id: i64) -> Result<()> {
-        let mut ids = ix.deps(id);
-        ids.push(id);
-        for i in ids {
+    /// Component id và những thứ nó cần mà project chưa có.
+    fn wanted(&self, ix: &Index, id: i64) -> Vec<i64> {
+        ix.deps(id).into_iter().chain([id]).filter(|&i| !self.has(i) && ix.comp(i).is_some()).collect()
+    }
+    /// File trong project sẽ bị đè nếu tick component hoặc thêm ví dụ mà chọn ghi đè.
+    pub fn clash(&self, ix: &Index, root: &Path, id: i64, example: bool) -> Vec<String> {
+        let ids = if example { ix.examples.iter().find(|e| e.id == id).map_or(vec![], |e| e.deps.iter().flat_map(|&d| self.wanted(ix, d)).collect()) } else { self.wanted(ix, id) };
+        let mut src: Vec<PathBuf> = ids.into_iter().filter_map(|i| Some(repo_dir(root, "Components", i)?.join("src"))).collect();
+        if example {
+            src.extend(example_src(root, id));
+        }
+        let mut out = BTreeSet::new();
+        for s in src {
+            let mut fs = vec![];
+            walk(&s, &mut fs);
+            for f in fs {
+                let rel = f.strip_prefix(&s).unwrap();
+                let dst = any_case(self.dir.join(rel));
+                if dst.exists() && std::fs::read(&dst).ok() != std::fs::read(&f).ok() {
+                    out.insert(rel.to_string_lossy().into_owned());
+                }
+            }
+        }
+        out.into_iter().collect()
+    }
+    /// Tick một component cùng mọi thứ nó cần: chép file, thêm macro. over = false thì file đã có được giữ nguyên.
+    /// Trả về tên các component phụ thuộc không có file trong kho nên không thêm được.
+    pub fn check(&mut self, ix: &Index, root: &Path, id: i64, over: bool) -> Result<Vec<String>> {
+        ensure!(!comp_files(root, id).is_empty(), "Component '{}' không có file trong kho (máy chủ CooCox đã đóng, bộ cài gốc không kèm), nên không thêm vào project được.", ix.comp(id).map_or("?", |c| &c.name));
+        let mut lost = vec![];
+        for i in self.wanted(ix, id) {
             let Some(c) = ix.comp(i) else { continue };
-            if self.has(i) {
+            let Some(src) = repo_dir(root, "Components", i).map(|d| d.join("src")) else {
+                lost.push(c.name.clone());
                 continue;
-            }
-            if let Some(src) = repo_dir(root, "Components", i).map(|d| d.join("src")) {
-                self.copy_tree(&src)?;
-            }
+            };
+            self.copy_tree(&src, over)?;
             let mut defs = self.list("Compile", "DefinedSymbols");
             for m in c.micro.split(',').map(str::trim).filter(|m| !m.is_empty()) {
                 if !defs.iter().any(|d| d == m) {
@@ -472,19 +533,20 @@ impl Project {
             v.push(Node::new("Component", &[("id", &i.to_string()), ("name", &c.name), ("path", ""), ("type", "2")]));
             v.sort_by_key(|n| n.get("id").parse::<i64>().unwrap_or(0));
         }
-        self.save()
+        self.save()?;
+        Ok(lost)
     }
-    fn copy_tree(&mut self, src: &Path) -> Result<()> {
+    fn copy_tree(&mut self, src: &Path, over: bool) -> Result<()> {
         let mut fs = vec![];
         walk(src, &mut fs);
         for f in fs {
             let rel = f.strip_prefix(src).unwrap().to_string_lossy().into_owned();
-            let dst = self.dir.join(&rel);
-            if !dst.exists() {
+            let dst = any_case(self.dir.join(&rel));
+            if over || !dst.exists() {
                 std::fs::create_dir_all(dst.parent().unwrap())?;
                 std::fs::copy(&f, &dst)?;
             }
-            self.add_path(&rel, &rel);
+            self.add_path(&rel, &relative(&self.dir, &dst));
         }
         Ok(())
     }
@@ -523,16 +585,27 @@ impl Project {
         self.save()
     }
     /// Thêm một ví dụ vào project (file của ví dụ và component nó cần).
-    pub fn add_example(&mut self, ix: &Index, root: &Path, ex: i64) -> Result<()> {
+    pub fn add_example(&mut self, ix: &Index, root: &Path, ex: i64, over: bool) -> Result<Vec<String>> {
+        let src = example_src(root, ex).context("Ví dụ này không có file trong kho.")?;
+        let mut lost = vec![];
         for d in ix.examples.iter().find(|e| e.id == ex).map_or(vec![], |e| e.deps.clone()) {
-            self.check(ix, root, d)?;
+            if self.has(d) {
+                continue;
+            }
+            match self.check(ix, root, d, over) {
+                Ok(v) => lost.extend(v),
+                Err(_) if comp_files(root, d).is_empty() => lost.extend(ix.comp(d).map(|c| c.name.clone())),
+                Err(e) => return Err(e),
+            }
         }
-        if let Some(d) = repo_dir(root, "Examples", ex) {
-            let src = if d.join("src").is_dir() { d.join("src") } else { d };
-            self.copy_tree(&src)?;
-        }
-        self.save()
+        self.copy_tree(&src, over)?;
+        self.save()?;
+        Ok(lost)
     }
+}
+fn example_src(root: &Path, id: i64) -> Option<PathBuf> {
+    let d = repo_dir(root, "Examples", id)?;
+    Some(if d.join("src").is_dir() { d.join("src") } else { d })
 }
 
 /// Đường dẫn trong cây project của các file thuộc một component.

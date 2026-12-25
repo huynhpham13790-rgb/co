@@ -50,6 +50,7 @@ Comment=$4
 Exec="$BIN/$3"$5
 Icon=$DATA/icons/$1/app.png
 Terminal=false
+StartupWMClass=$1
 Categories=Development;Electronics;
 EOF
 }
@@ -64,8 +65,12 @@ case ":$PATH:" in *":$BIN:"*) ;; *) echo "Thêm $BIN vào PATH để gọi đư�
 todo=()
 command -v arm-none-eabi-gcc > /dev/null || todo+=("sudo apt install gcc-arm-none-eabi libnewlib-arm-none-eabi      # trình biên dịch cho CoIDE")
 [[ -f /etc/udev/rules.d/49-stlink.rules ]] || todo+=("sudo cp packaging/49-stlink.rules /etc/udev/rules.d/ && sudo udevadm control --reload && sudo udevadm trigger      # quyền dùng ST-LINK")
-id -nG | grep -qw dialout || todo+=("sudo usermod -aG dialout $USER      # quyền dùng cổng COM, đăng nhập lại mới có tác dụng")
+id -nG "$USER" | grep -qw dialout || todo+=("sudo usermod -aG dialout $USER      # quyền dùng cổng COM, đăng nhập lại mới có tác dụng")
 if (( ${#todo[@]} )); then
     echo "Còn các lệnh cần quyền quản trị, cậu tự chạy nhé:"
     printf '  %s\n' "${todo[@]}"
+fi
+# đã có trong danh sách nhóm nhưng phiên đang mở chưa nhận
+if id -nG "$USER" | grep -qw dialout && ! id -nG | grep -qw dialout; then
+    echo "Đăng xuất rồi đăng nhập lại để Hercules mở được cổng COM."
 fi

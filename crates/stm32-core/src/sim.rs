@@ -1035,6 +1035,40 @@ mod tests {
     }
 
     #[test]
+    fn programs_under_write_protection_then_restores_it() {
+        let mut t = target();
+        let info = t.info.clone();
+        let mut o = flash::read_options(&mut *t.link, &info).unwrap();
+        (o.wrp[0], o.data) = (0xfe, [7, 8]);
+        flash::write_options(&mut *t.link, &info, &o).unwrap();
+        // bit 0 khóa 4 trang đầu
+        assert!(t.write_protected(&[(FLASH + 0xfff, 1)]).unwrap());
+        assert!(!t.write_protected(&[(FLASH + 0x1000, 0x400), (RAM, 16)]).unwrap());
+        let img = prog(&[0xe7fe]);
+        let mut done = None;
+        t.without_wrp(|t| {
+            done = Some(t.program(&img, ProgOpts { verify: true, ..Default::default() }, &mut |_, _| {}));
+            t.link.reset(ResetKind::System, false).unwrap();
+        })
+        .unwrap();
+        done.unwrap().unwrap();
+        assert_eq!(t.compare(&img, &mut |_, _| {}).unwrap(), None);
+        assert_eq!(flash::read_options(&mut *t.link, &info).unwrap(), o);
+        assert!(!t.link.halted().unwrap(), "chương trình vừa nạp phải chạy tiếp");
+        // việc bên trong hỏng thì khóa vẫn được trả lại
+        t.without_wrp(|t| assert!(t.program(&img, ProgOpts { skip_erase: true, ..Default::default() }, &mut |_, _| {}).is_err())).unwrap();
+        assert_eq!(flash::read_options(&mut *t.link, &info).unwrap(), o);
+    }
+
+    #[test]
+    fn address_below_flash_is_not_a_size_error() {
+        let mut t = target();
+        let mut go = |a: u32| t.program(&Image { segs: vec![(a, vec![1; 4])] }, ProgOpts::default(), &mut |_, _| {}).unwrap_err().to_string();
+        assert!(go(0).contains("0x00000000"));
+        assert!(go(FLASH + 0xfffe).contains("bigger"));
+    }
+
+    #[test]
     fn read_protection_erases_flash() {
         let mut t = load(&[0xe7fe]);
         let info = t.info.clone();

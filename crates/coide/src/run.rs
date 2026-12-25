@@ -42,6 +42,13 @@ fn khz(s: &str) -> u32 {
     (n * if s.to_uppercase().ends_with('K') { 1.0 } else { 1000.0 }) as u32
 }
 
+const NO_LINK: &str = "Connect failed, check config and cable connection";
+/// Dòng đầu là câu của bản gốc, dòng sau là nguyên nhân thật.
+fn told(e: &anyhow::Error) -> String {
+    let why: Vec<String> = e.chain().skip(1).map(|c| c.to_string()).collect();
+    format!("Error: {e}{}", if why.is_empty() { String::new() } else { format!("\n       {}", why.join(": ")) })
+}
+
 impl App {
     pub fn gcc(&self) -> Option<PathBuf> {
         self.cfg.gcc.clone().filter(|d| build::is_gcc_home(d)).or_else(build::find_gcc)
@@ -75,7 +82,21 @@ impl App {
             self.dlg = Some(crate::dialogs::Dlg::toolchain(self));
             return;
         }
-        if !self.save_all() {
+        if let Some(t) = self.pages.iter().find_map(|p| if let crate::Page::Config(c) = p { c.bad_mem() } else { None }) {
+            return self.error("Configuration", format!("{t}\n\nSửa lại trong tab Link rồi build."));
+        }
+        let v = self.dirty();
+        self.save_then(v, Box::new(move |a| a.build_now(rebuild, then)));
+    }
+    pub fn clean(&mut self) {
+        let Some(job) = self.job(false) else { return };
+        self.con.reset("Build");
+        self.show_view(View::Console);
+        build::clean(&job, &mut |l| self.con.add(&l.text, l.kind));
+    }
+    fn build_now(&mut self, rebuild: bool, then: Option<Act>) {
+        // hỏi lưu file có thể kéo dài, trong lúc đó mọi thứ có thể đã đổi
+        if !self.ready() {
             return;
         }
         self.save_project();
@@ -100,7 +121,10 @@ impl App {
                 }
                 post.send(move |a| v.into_iter().for_each(|l| a.con.add(&l.text, l.kind)));
             }
-            post.send(move |a| a.files().for_each(|f| f.marks = marks.remove(&f.path).unwrap_or_default()));
+            post.send(move |a| {
+                a.files().for_each(|f| f.marks = marks.get(&f.path).cloned().unwrap_or_default());
+                a.marks = marks;
+            });
         });
         let post = self.post.clone();
         std::thread::spawn(move || {
@@ -165,10 +189,7 @@ impl App {
             let say = |s: String, k| post.send(move |a| a.con.add(&s, k));
             let r = (|| -> Result<()> {
                 let img = Image::load(&f.elf, 0x0800_0000).with_context(|| format!("can not open {}, please build the project first", f.elf.display()))?;
-                let mut t = f.connect().map_err(|e| {
-                    eprintln!("{e:#}");
-                    anyhow::anyhow!("Connect failed, check config and cable connection")
-                })?;
+                let mut t = f.connect().context(NO_LINK)?;
                 t.link.reset(ResetKind::System, true)?;
                 let mut last = None;
                 t.program(&img, ProgOpts { skip_erase: f.erase == "none", chip_erase: f.erase == "full", verify: f.verify }, &mut |s, p| {
@@ -181,7 +202,7 @@ impl App {
             })();
             let ok = r.is_ok();
             if let Err(e) = r {
-                say(format!("Error: {e:#}"), Kind::Err);
+                say(told(&e), Kind::Err);
             }
             post.send(move |a| {
                 a.busy = false;
@@ -205,11 +226,7 @@ impl App {
         self.flash_console(&f, "erase");
         let post = self.post.clone();
         std::thread::spawn(move || {
-            let r = f.connect().map_err(|e| {
-                eprintln!("{e:#}");
-                anyhow::anyhow!("Connect failed, check config and cable connection")
-            });
-            let r = r.and_then(|mut t| {
+            let r = f.connect().context(NO_LINK).and_then(|mut t| {
                 t.link.halt()?;
                 t.erase_all()
             });
@@ -217,7 +234,7 @@ impl App {
                 a.busy = false;
                 match r {
                     Ok(()) => a.con.add("Erase: done", Kind::Norm),
-                    Err(e) => a.con.add(&format!("Error: {e:#}"), Kind::Err),
+                    Err(e) => a.con.add(&told(&e), Kind::Err),
                 }
             });
         });
@@ -271,8 +288,7 @@ impl App {
                         a.enter_debug();
                     }
                     Err(e) => {
-                        eprintln!("{e:#}");
-                        a.error("Remote communication error :", "Device not found!\nCheck the adapter connection or the debug configration and restart debugging.");
+                        a.error("Remote communication error :", format!("Device not found!\nCheck the adapter connection or the debug configration and restart debugging.\n\n{e:#}"));
                     }
                 }
             });
@@ -339,6 +355,12 @@ impl App {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn failed_connection_says_why() {
+        let e = anyhow::anyhow!("Permission denied").context("USB").context(super::NO_LINK);
+        assert_eq!(super::told(&e), "Error: Connect failed, check config and cable connection\n       USB: Permission denied");
+        assert_eq!(super::told(&anyhow::anyhow!("x")), "Error: x");
+    }
     #[test]
     fn clock_text() {
         assert_eq!([super::khz("2M"), super::khz("1M"), super::khz("500K")], [2000, 1000, 500]);

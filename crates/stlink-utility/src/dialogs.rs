@@ -86,9 +86,31 @@ fn form(json: &str) -> Form {
     Form::new(json, Skin::Win10, "stlink-utility")
 }
 /// Vẽ form thành cửa sổ con. Trả về (sự kiện, đã đóng bằng nút X).
-fn show(ctx: &egui::Context, key: &str, f: &mut Form, live: bool) -> (Vec<Ev>, bool) {
+/// live = false khi có hộp thông báo che lên; on = false chỉ khóa các control.
+fn show(ctx: &egui::Context, key: &str, f: &mut Form, live: bool, on: bool) -> (Vec<Ev>, bool) {
+    show_with(ctx, key, f, live, on, |_, _| {})
+}
+/// Như show, vẽ thêm phần riêng của hộp bằng more.
+fn show_with(ctx: &egui::Context, key: &str, f: &mut Form, live: bool, on: bool, mut more: impl FnMut(&mut egui::Ui, &Form)) -> (Vec<Ev>, bool) {
     let (t, s) = (f.title().to_string(), f.size());
-    winkit::modal(ctx, key, &t, s, |ui| f.show(ui, Rect::from_min_size(pos2(0.0, 0.0), s), live))
+    let (e, x) = winkit::modal(ctx, key, &t, s, |ui| {
+        keep_focus(ui.ctx(), key, live && on);
+        let e = f.show(ui, Rect::from_min_size(pos2(0.0, 0.0), s), live && on);
+        more(ui, f);
+        e
+    });
+    (e, x && live)
+}
+/// Hộp bị khóa thì ô nhập mất bàn phím; mở lại thì trả con trỏ về chỗ cũ như Windows.
+fn keep_focus(c: &egui::Context, key: &str, on: bool) {
+    let k = egui::Id::unique(("dlg-focus", key));
+    if !on {
+        if let Some(id) = c.memory(|m| m.focused()) {
+            c.data_mut(|d| d.insert_temp(k, Some(id)));
+        }
+    } else if let Some(id) = c.data_mut(|d| d.remove_temp::<Option<egui::Id>>(k)).flatten() {
+        c.memory_mut(|m| m.request_focus(id));
+    }
 }
 fn hit(e: &[Ev], id: &str) -> bool {
     e.iter().any(|e| *e == Ev::Click(id.into()))
@@ -175,6 +197,21 @@ impl Dialogs {
         f.enable("3", false);
         f.enable("1093", false);
         self.auto = Some(Auto { form: f, stop: None });
+    }
+    #[cfg(test)]
+    pub fn find_text(&self) -> Option<String> {
+        self.find.as_ref().map(|f| f.text("1125").into())
+    }
+    pub fn stop_auto(&self) {
+        if let Some(s) = self.auto.as_ref().and_then(|a| a.stop.as_ref()) {
+            s.store(true, Ordering::Relaxed);
+        }
+    }
+    /// Phiên bản firmware của ST-LINK đang chọn trong Settings.
+    pub fn firmware(&mut self, serial: &str, v: String) {
+        if let Some(f) = self.settings.as_mut().filter(|f| f.sel_text("1177") == serial) {
+            f.set("1178", v);
+        }
     }
     pub fn auto_stopped(&mut self) {
         if let Some(a) = &mut self.auto {
@@ -298,7 +335,6 @@ impl App {
         if any {
             let s = v.iter().position(|p| Some(&p.serial) == self.cfg.serial.as_ref()).unwrap_or(0);
             f.items("1177", v.iter().map(|p| p.serial.clone()).collect(), s);
-            f.set("1178", v[s].name.clone());
         } else {
             f.items("1177", vec!["No ST-LINK detected !".into()], 0);
             f.set("1178", "--");
@@ -313,16 +349,36 @@ impl App {
                 f.items("1077", vec!["--".into()], 0);
             }
         }
-        if !any && log {
+        if any {
+            self.ask_firmware();
+        } else if log {
             self.log(WARN, "No ST-LINK detected !");
         }
+    }
+    /// Hỏi phiên bản firmware trên luồng làm việc, vì chỉ nó được mở USB.
+    fn ask_firmware(&mut self) {
+        let Some(f) = &mut self.dlg.settings else { return };
+        let s = f.sel_text("1177");
+        f.set("1178", "");
+        self.work.run(move |t, out| {
+            let v = match t {
+                Some(t) if t.info.serial == s => t.info.probe.clone(),
+                _ => match list_probes().into_iter().find(|p| p.serial == s) {
+                    // đời V3 không trả lời lệnh này
+                    Some(p) if !p.sim => stm32_core::stlink_v2::version(&s).map_or("--".into(), |v| v.map_or(p.name, |v| v.to_string())),
+                    p => p.map_or("--".into(), |p| p.name),
+                },
+            };
+            out.send(Msg::Firmware(s, v));
+        });
     }
 
     pub fn dialogs(&mut self, ctx: &egui::Context) {
         let free = self.work.busy == 0;
+        let live = self.msg.is_none();
 
         if let Some(mut f) = self.dlg.about.take() {
-            let (e, x) = show(ctx, "about", &mut f, true);
+            let (e, x) = show(ctx, "about", &mut f, live, true);
             if hit(&e, "1108") {
                 winkit::open_external("https://www.st.com");
             }
@@ -331,7 +387,7 @@ impl App {
             }
         }
         if let Some(mut f) = self.dlg.loader.take() {
-            let (e, x) = show(ctx, "loader", &mut f, true);
+            let (e, x) = show(ctx, "loader", &mut f, live, true);
             if hit(&e, "1157") {
                 self.boxed(WARN, "No external memory loader selected!");
             }
@@ -340,7 +396,7 @@ impl App {
             }
         }
         if let Some(mut f) = self.dlg.swv.take() {
-            let (e, x) = show(ctx, "swv", &mut f, true);
+            let (e, x) = show(ctx, "swv", &mut f, live, true);
             if hit(&e, "1164") {
                 self.boxed(INFO, "Bản Linux chưa đọc được chân SWO. Hãy dùng UART với Hercules để xem printf.");
             }
@@ -352,7 +408,7 @@ impl App {
             }
         }
         if let Some(mut f) = self.dlg.find.take() {
-            let (e, x) = show(ctx, "find", &mut f, true);
+            let (e, x) = show(ctx, "find", &mut f, live, true);
             let ascii = f.checked("1133");
             f.enable("1134", ascii);
             if hit(&e, "32849") || e.iter().any(|e| matches!(e, Ev::Enter(i) if i == "1125")) {
@@ -361,8 +417,10 @@ impl App {
                 if pats.iter().all(|p| p.is_empty()) {
                     self.boxed(WARN, "Please enter a correct value!");
                 } else {
-                    self.find = Some((pats, ascii && !f.checked("1134")));
-                    self.find_next();
+                    let new = Some((pats, ascii && !f.checked("1134")));
+                    let other = self.find != new;
+                    self.find = new;
+                    self.find_next(other);
                 }
             }
             if !x {
@@ -370,7 +428,7 @@ impl App {
             }
         }
         if let Some(mut f) = self.dlg.fill.take() {
-            let (e, x) = show(ctx, "fill", &mut f, true);
+            let (e, x) = show(ctx, "fill", &mut f, live, true);
             let w = [("1129", 1usize), ("1130", 2), ("1131", 4)].iter().find(|r| f.checked(r.0)).map_or(1, |r| r.1);
             if e.iter().any(|e| matches!(e, Ev::Click(i) | Ev::Change(i) if ["1129", "1130", "1131"].contains(&i.as_str()))) {
                 let v = hex(f.text("1067")).unwrap_or(0);
@@ -381,8 +439,7 @@ impl App {
                 match (hex(f.text("1127")), hex(f.text("1128")), hex(f.text("1067"))) {
                     (Some(a), Some(n), Some(v)) if n > 0 && n <= 16 << 20 => {
                         let d: Vec<u8> = v.to_le_bytes()[..w].iter().copied().cycle().take(n as usize).collect();
-                        self.write(a, d);
-                        close = true;
+                        close = self.fill(a, d);
                     }
                     _ => self.boxed(WARN, "Please enter a correct value!"),
                 }
@@ -392,7 +449,7 @@ impl App {
             }
         }
         if let Some(mut f) = self.dlg.settings.take() {
-            let (e, x) = show(ctx, "settings", &mut f, true);
+            let (e, x) = show(ctx, "settings", &mut f, live, true);
             if hit(&e, "1213") {
                 let _ = std::fs::create_dir_all(trace_dir());
                 winkit::open_external(&trace_dir().display().to_string());
@@ -412,16 +469,18 @@ impl App {
                 self.connect();
             }
             self.cfg.trace = f.checked("1189");
-            let refresh = hit(&e, "1180");
+            let (refresh, other) = (hit(&e, "1180"), e.contains(&Ev::Change("1177".into())));
             if !x && !ok && !hit(&e, "2") {
                 self.dlg.settings = Some(f);
                 if refresh {
                     self.refresh_probes(true);
+                } else if other {
+                    self.ask_firmware();
                 }
             }
         }
         if let Some(mut f) = self.dlg.core.take() {
-            let (e, x) = show(ctx, "core", &mut f, free);
+            let (e, x) = show(ctx, "core", &mut f, live, free);
             for ev in &e {
                 match ev {
                     Ev::Click(id) => {
@@ -467,14 +526,13 @@ impl App {
 
     fn mapping_dialog(&mut self, ctx: &egui::Context) {
         let Some(mut m) = self.dlg.mapping.take() else { return };
-        let (t, s) = (m.form.title().to_string(), m.form.size());
-        let (e, x) = winkit::modal(ctx, "mapping", &t, s, |ui| {
-            let e = m.form.show(ui, Rect::from_min_size(pos2(0.0, 0.0), s), true);
-            let rows: Vec<_> = m.pages.iter().zip(&m.on).enumerate().map(|(i, ((a, n), on))| (*on, vec![format!("Page {i}"), format!("0x{a:08X}"), format!("{} K", n / 1024)])).collect();
-            if let Some(i) = grid::check_list(ui, "map", m.form.rect("1070"), &[("Page", 100.0), ("Start address", 110.0), ("Size", 90.0)], &rows, &mut m.pos) {
-                m.on[i] = !m.on[i];
+        let live = self.msg.is_none();
+        let Mapping { form, pages, on, pos } = &mut m;
+        let (e, x) = show_with(ctx, "mapping", form, live, true, |ui, form| {
+            let rows: Vec<_> = pages.iter().zip(on.iter()).enumerate().map(|(i, ((a, n), on))| (*on, vec![format!("Page {i}"), format!("0x{a:08X}"), format!("{} K", n / 1024)])).collect();
+            if let Some(i) = grid::check_list(ui, "map", form.rect("1070"), &[("Page", 100.0), ("Start address", 110.0), ("Size", 90.0)], &rows, pos, live) {
+                on[i] = !on[i];
             }
-            e
         });
         for (id, v) in [("4", true), ("3", false)] {
             if hit(&e, id) {
@@ -483,10 +541,8 @@ impl App {
         }
         if hit(&e, "1") {
             let list: Vec<(usize, u32, u32)> = m.pages.iter().zip(&m.on).enumerate().filter(|(_, (_, on))| **on).map(|(i, (p, _))| (i, p.0, p.1)).collect();
-            self.with_target(move |t, out| {
-                if list.is_empty() || !ops::guard(t, out) {
-                    return;
-                }
+            let zones = list.iter().map(|p| (p.1, p.2)).collect();
+            self.with_flash(move |_| zones, move |t, out| {
                 for (i, a, n) in list {
                     match t.erase_page(a, n) {
                         Ok(()) => out.log(INFO, format!("Flash page {i} @0x{a:08X} erased.")),
@@ -505,27 +561,22 @@ impl App {
 
     fn options_dialog(&mut self, ctx: &egui::Context) {
         let (Some(mut d), Some(info)) = (self.dlg.options.take(), self.info.clone()) else { return };
-        let (t, s) = (d.form.title().to_string(), d.form.size());
-        let per = flash::pages_per_wrp(info.dev_id) as usize;
-        // dòng trên 128K: bit cuối bảo vệ mọi trang còn lại
-        let group = |i: usize| (i / per).min(31);
-        let locked = |o: &OptionBytes, g: usize| o.wrp[g / 8] >> (g % 8) & 1 == 0;
-        let (e, x) = winkit::modal(ctx, "options", &t, s, |ui| {
-            let e = d.form.show(ui, Rect::from_min_size(pos2(0.0, 0.0), s), true);
-            let rows: Vec<_> = d
-                .pages
+        let live = self.msg.is_none();
+        let group = |i: usize| flash::wrp_group(info.dev_id, i);
+        let Options { form, o, pages, pos } = &mut d;
+        let (e, x) = show_with(ctx, "options", form, live, true, |ui, form| {
+            let rows: Vec<_> = pages
                 .iter()
                 .enumerate()
                 .map(|(i, (a, n))| {
-                    let l = locked(&d.o, group(i));
+                    let l = o.locked(group(i));
                     (l, vec![format!("Page {i}"), format!("0x{a:08X}"), format!("{} K", n / 1024), if l { "Write Protection".into() } else { "No Protection".into() }])
                 })
                 .collect();
-            if let Some(i) = grid::check_list(ui, "ob", d.form.rect("1068"), &[("Page", 80.0), ("Start address", 90.0), ("Size", 55.0), ("Protection", 118.0)], &rows, &mut d.pos) {
+            if let Some(i) = grid::check_list(ui, "ob", form.rect("1068"), &[("Page", 80.0), ("Start address", 90.0), ("Size", 55.0), ("Protection", 118.0)], &rows, pos, live) {
                 let g = group(i);
-                d.o.wrp[g / 8] ^= 1 << (g % 8);
+                o.wrp[g / 8] ^= 1 << (g % 8);
             }
-            e
         });
         if hit(&e, "3") || hit(&e, "4") {
             for g in 0..=group(d.pages.len().saturating_sub(1)) {
@@ -582,17 +633,24 @@ impl App {
 
     fn download_dialog(&mut self, ctx: &egui::Context) {
         let Some(mut d) = self.dlg.download.take() else { return };
-        let (e, x) = show(ctx, "download", &mut d.form, !d.running);
+        let live = self.msg.is_none();
+        let (e, x) = show(ctx, "download", &mut d.form, live, !d.running);
         if hit(&e, "3") {
             if let Some(p) = crate::pick_open("Open") {
-                if self.open_file(&p, 0) {
-                    let v = self.dlg_verify;
-                    self.open_download(v);
-                    return;
-                }
+                self.dlg.download = Some(d);
+                return self.drop_edits(move |a| {
+                    if a.open_file(&p, 0) {
+                        a.open_download(a.dlg_verify);
+                    }
+                });
             }
         }
         if hit(&e, "1") {
+            // vừa dịch lại trong lúc hộp này đang mở
+            if !self.sync_file() {
+                self.dlg.download = Some(d);
+                return;
+            }
             let Some(doc) = &self.file else { return };
             let mut img = doc.img.clone();
             if doc.bin {
@@ -604,11 +662,12 @@ impl App {
                 self.file.as_mut().unwrap().img = img.clone();
             }
             let c = |id: &str| d.form.checked(id);
-            let p = Plan { skip_erase: c("1096"), skip_protect: c("1217"), verify: self.dlg_verify, reset: c("1094"), full_sum: c("1189") };
+            let p = Plan { skip_erase: c("1096"), skip_protect: c("1217"), verify: self.dlg_verify, reset: c("1094").then(|| self.cfg.reset_kind()), full_sum: c("1189") };
             d.running = true;
             d.form.enable("1", false);
-            self.with_target(move |t, out| {
-                let ok = (p.skip_protect || ops::guard(t, out)) && ops::program(t, &img, p, out);
+            let zones = if p.skip_protect { vec![] } else { zones(&img) };
+            self.with_flash(move |_| zones, move |t, out| {
+                let ok = ops::program(t, &img, p, out);
                 out.send(Msg::Programmed(ok));
             });
         }
@@ -623,8 +682,8 @@ impl App {
             self.dlg.auto = Some(a);
             return;
         }
-        let run = a.stop.is_some();
-        let (e, x) = show(ctx, "auto", &mut a.form, true);
+        let (run, live) = (a.stop.is_some(), self.msg.is_none());
+        let (e, x) = show(ctx, "auto", &mut a.form, live, true);
         let f = &mut a.form;
         let on = f.checked("1094");
         f.enable("1093", on && !run);
@@ -667,9 +726,10 @@ impl App {
             let act = Steps {
                 img,
                 erase: f.checked("1097"),
-                plan: Plan { skip_erase: f.checked("1189"), skip_protect: f.checked("1225"), verify: f.checked("1106"), reset: false, full_sum: f.checked("1096") },
+                plan: Plan { skip_erase: f.checked("1189"), skip_protect: f.checked("1225"), verify: f.checked("1106"), reset: None, full_sum: f.checked("1096") },
                 ob: f.checked("1094").then(|| self.dlg.auto_ob.clone()).flatten(),
-                run: f.checked("1100"),
+                run: f.checked("1100").then(|| self.cfg.reset_kind()),
+                reset: self.cfg.reset_kind(),
             };
             let (cfg, lp, st) = (self.cfg.link(), self.cfg.low_power, stop.clone());
             f.enable("1", false);
@@ -692,7 +752,11 @@ struct Steps {
     erase: bool,
     plan: Plan,
     ob: Option<OptionBytes>,
-    run: bool,
+    run: Option<ResetKind>,
+    reset: ResetKind,
+}
+fn zones(img: &Image) -> Vec<(u32, u32)> {
+    img.segs.iter().map(|s| (s.0, s.1.len() as u32)).collect()
 }
 
 /// Lặp: nối, làm các bước đã chọn, chờ rút board rồi chờ board kế tiếp.
@@ -701,11 +765,24 @@ fn automatic(slot: &mut Option<stm32_core::Target>, out: &ops::Out, act: Steps, 
     let stopped = || stop.load(Ordering::Relaxed);
     let mut n = 1;
     while !stopped() {
-        if slot.is_none() && !ops::connect(slot, out, &cfg, lp) {
+        if slot.is_none() && !ops::connect(slot, out, &cfg, act.reset, lp) {
             break;
         }
         let t = slot.as_mut().unwrap();
-        let mut ok = act.plan.skip_protect || ops::guard(t, out);
+        let z = if act.erase { vec![ops::whole(t)] } else { act.img.as_ref().map_or(vec![], zones) };
+        // không có ai trả lời câu hỏi mở khóa nên chỉ báo rồi bỏ qua board này
+        let mut ok = act.plan.skip_protect
+            || match ops::locks(t, &z) {
+                Ok((0, false)) => true,
+                Ok((l, _)) => {
+                    out.log(ERR, if l > 0 { "Read out protection is activated." } else { "Some flash pages are write protected!" });
+                    false
+                }
+                Err(e) => {
+                    out.log(ERR, e.to_string());
+                    false
+                }
+            };
         if ok && act.erase {
             ok = t.erase_all().is_ok();
             if ok { out.log(INFO, "Flash memory erased.") } else { out.log(ERR, "Error occured during flash mass erase!") }
@@ -717,8 +794,8 @@ fn automatic(slot: &mut Option<stm32_core::Target>, out: &ops::Out, act: Steps, 
             ok = flash::write_options(&mut *t.link, &t.info, o).is_ok();
             if ok { out.log(OK, "Option bytes updated successfully.") } else { out.log(ERR, "Could not update the option bytes!") }
         }
-        if ok && act.run {
-            ops::run_app(t, out);
+        if let (true, Some(k)) = (ok, act.run) {
+            ops::run_app(t, out, k);
         }
         out.log(NOTE, format!("Please disconnect device N° {n}..."));
         while !stopped() && slot.as_mut().is_some_and(|t| t.link.read32(0xe000_ed00).is_ok()) {
@@ -728,10 +805,12 @@ fn automatic(slot: &mut Option<stm32_core::Target>, out: &ops::Out, act: Steps, 
             break;
         }
         *slot = None;
+        out.send(Msg::Lost);
         n += 1;
         out.log(NOTE, format!("Waiting for device N° {n}..."));
         while !stopped() {
-            if let Ok(t) = stm32_core::connect(&cfg) {
+            if let Ok(t) = stm32_core::target::connect_with(&cfg, act.reset) {
+                out.send(Msg::Connected(Box::new(t.info.clone()), t.rev_name()));
                 *slot = Some(t);
                 break;
             }
