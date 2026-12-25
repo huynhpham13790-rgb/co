@@ -5,259 +5,194 @@
  "x": 0,
  "y": 0,
  "w": 816,
- "h": 548,
+ "h": 507,
  "children": [
   {
-   "id": "1001",
-   "kind": "label",
+   "id": "s10",
+   "kind": "group",
    "x": 5,
-   "y": 525,
-   "w": 272,
-   "h": 21,
-   "text": "Disconnected",
-   "group": true
+   "y": 32,
+   "w": 467,
+   "h": 54,
+   "text": "Memory display"
   },
   {
    "id": "s1",
    "kind": "label",
    "x": 21,
-   "y": 63,
-   "w": 42,
+   "y": 58,
+   "w": 48,
    "h": 13,
-   "text": "Address:",
-   "group": true
-  },
-  {
-   "id": "1002",
-   "kind": "label",
-   "x": 191,
-   "y": 525,
-   "w": 243,
-   "h": 21,
-   "text": "Device ID: ",
-   "group": true
-  },
-  {
-   "id": "10",
-   "kind": "button",
-   "x": 374,
-   "y": 36,
-   "w": 96,
-   "h": 23,
-   "text": "Read",
-   "default": true,
-   "visible": false
-  },
-  {
-   "id": "1024",
-   "kind": "edit",
-   "x": 200,
-   "y": 60,
-   "w": 90,
-   "h": 20,
-   "align": "center",
-   "group": true
-  },
-  {
-   "id": "s5",
-   "kind": "label",
-   "x": 170,
-   "y": 63,
-   "w": 24,
-   "h": 13,
-   "text": "Size:",
-   "group": true
-  },
-  {
-   "id": "1039",
-   "kind": "list",
-   "x": 471,
-   "y": 36,
-   "w": 339,
-   "h": 67,
-   "text": "List4"
-  },
-  {
-   "id": "1040",
-   "kind": "list",
-   "x": 644,
-   "y": 403,
-   "w": 15,
-   "h": 15,
-   "text": "List4",
-   "visible": false
-  },
-  {
-   "id": "1055",
-   "kind": "combo",
-   "x": 365,
-   "y": 60,
-   "w": 65,
-   "h": 21
-  },
-  {
-   "id": "s9",
-   "kind": "label",
-   "x": 302,
-   "y": 63,
-   "w": 59,
-   "h": 13,
-   "text": "Data Width:",
-   "group": true
-  },
-  {
-   "id": "s10",
-   "kind": "group",
-   "x": 5,
-   "y": 36,
-   "w": 467,
-   "h": 57,
-   "text": "Memory display",
-   "group": true
-  },
-  {
-   "id": "1071",
-   "kind": "grid",
-   "x": 5,
-   "y": 135,
-   "w": 806,
-   "h": 252,
-   "text": "Custom1"
-  },
-  {
-   "id": "1085",
-   "kind": "tabs",
-   "x": 5,
-   "y": 98,
-   "w": 471,
-   "h": 20
-  },
-  {
-   "id": "1088",
-   "kind": "memo",
-   "x": 5,
-   "y": 382,
-   "w": 806,
-   "h": 143
-  },
-  {
-   "id": "1075",
-   "kind": "grid",
-   "x": 5,
-   "y": 135,
-   "w": 806,
-   "h": 252,
-   "text": "Custom2",
-   "visible": false
+   "text": "Address:"
   },
   {
    "id": "1119",
    "kind": "combo",
    "x": 71,
-   "y": 60,
+   "y": 54,
    "w": 93,
-   "h": 21
+   "h": 21,
+   "editable": true,
+   "items": [
+    "0x08000000"
+   ]
   },
   {
-   "id": "1120",
-   "kind": "grid",
-   "x": 5,
-   "y": 135,
-   "w": 806,
-   "h": 252,
-   "text": "Custom3",
-   "visible": false
-  },
-  {
-   "id": "1121",
+   "id": "s5",
    "kind": "label",
-   "x": 5,
-   "y": 119,
-   "w": 806,
-   "h": 16,
-   "text": "Static",
-   "group": true
+   "x": 170,
+   "y": 58,
+   "w": 30,
+   "h": 13,
+   "text": "Size:"
   },
   {
-   "id": "1122",
-   "kind": "label",
-   "x": 5,
-   "y": 119,
-   "w": 806,
-   "h": 16,
-   "text": "Static",
-   "visible": false,
-   "group": true
+   "id": "1024",
+   "kind": "edit",
+   "x": 200,
+   "y": 54,
+   "w": 90,
+   "h": 20,
+   "align": "center",
+   "text": "0x1000"
   },
   {
-   "id": "1123",
+   "id": "s9",
    "kind": "label",
+   "x": 302,
+   "y": 58,
+   "w": 62,
+   "h": 13,
+   "text": "Data Width:"
+  },
+  {
+   "id": "1055",
+   "kind": "combo",
+   "x": 365,
+   "y": 54,
+   "w": 65,
+   "h": 21,
+   "items": [
+    "8 bits",
+    "16 bits",
+    "32 bits"
+   ]
+  },
+  {
+   "id": "1039",
+   "kind": "custom",
+   "x": 481,
+   "y": 34,
+   "w": 319,
+   "h": 60,
+   "anchors": [
+    "left",
+    "top",
+    "right"
+   ]
+  },
+  {
+   "id": "1085",
+   "kind": "tabs",
    "x": 5,
-   "y": 119,
-   "w": 806,
-   "h": 16,
-   "text": "Static",
-   "visible": false,
-   "group": true
+   "y": 88,
+   "w": 700,
+   "h": 20,
+   "items": [
+    "Device Memory",
+    "Binary File"
+   ]
   },
   {
    "id": "1136",
    "kind": "check",
-   "x": 737,
-   "y": 98,
+   "x": 722,
+   "y": 96,
    "w": 77,
    "h": 13,
-   "text": "LiveUpdate"
+   "text": "LiveUpdate",
+   "anchors": [
+    "right",
+    "top"
+   ],
+   "enabled": false
+  },
+  {
+   "id": "1121",
+   "kind": "custom",
+   "x": 6,
+   "y": 109,
+   "w": 794,
+   "h": 17,
+   "anchors": [
+    "left",
+    "top",
+    "right"
+   ]
+  },
+  {
+   "id": "1071",
+   "kind": "custom",
+   "x": 6,
+   "y": 125,
+   "w": 794,
+   "h": 206,
+   "anchors": [
+    "left",
+    "top",
+    "right",
+    "bottom"
+   ]
+  },
+  {
+   "id": "1088",
+   "kind": "memo",
+   "x": 6,
+   "y": 334,
+   "w": 796,
+   "h": 130,
+   "anchors": [
+    "left",
+    "right",
+    "bottom"
+   ]
+  },
+  {
+   "id": "1001",
+   "kind": "custom",
+   "x": 5,
+   "y": 469,
+   "w": 264,
+   "h": 28,
+   "anchors": [
+    "left",
+    "bottom"
+   ]
+  },
+  {
+   "id": "1002",
+   "kind": "custom",
+   "x": 272,
+   "y": 469,
+   "w": 264,
+   "h": 28,
+   "anchors": [
+    "left",
+    "bottom"
+   ]
   },
   {
    "id": "1006",
-   "kind": "label",
-   "x": 528,
-   "y": 525,
-   "w": 282,
-   "h": 21,
-   "text": "Core State :",
-   "group": true
-  },
-  {
-   "id": "1168",
-   "kind": "grid",
-   "x": 5,
-   "y": 135,
-   "w": 806,
-   "h": 252,
-   "text": "Custom4"
-  },
-  {
-   "id": "1169",
-   "kind": "label",
-   "x": 3,
-   "y": 120,
-   "w": 807,
-   "h": 16,
-   "text": "Static",
-   "visible": false,
-   "group": true
-  },
-  {
-   "id": "1170",
-   "kind": "grid",
-   "x": 5,
-   "y": 135,
-   "w": 806,
-   "h": 252,
-   "text": "Custom5"
-  },
-  {
-   "id": "1073",
-   "kind": "label",
-   "x": 551,
-   "y": 36,
-   "w": 195,
-   "h": 15,
-   "text": "Device Informations",
-   "align": "center",
-   "visible": false
+   "kind": "custom",
+   "x": 539,
+   "y": 469,
+   "w": 264,
+   "h": 28,
+   "anchors": [
+    "left",
+    "right",
+    "bottom"
+   ]
   }
  ]
 }

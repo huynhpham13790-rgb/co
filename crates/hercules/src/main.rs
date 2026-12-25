@@ -170,15 +170,8 @@ fn winsock(e: &std::io::Error) -> i32 {
 }
 
 fn clock() -> String {
-    // SAFETY: localtime_r chỉ ghi vào biến tm cục bộ.
-    let tm = unsafe {
-        let t = libc::time(std::ptr::null_mut());
-        let mut tm: libc::tm = std::mem::zeroed();
-        libc::localtime_r(&t, &mut tm);
-        tm
-    };
-    let h = tm.tm_hour;
-    format!("{}:{:02}:{:02} {}", if h % 12 == 0 { 12 } else { h % 12 }, tm.tm_min, tm.tm_sec, if h < 12 { "AM" } else { "PM" })
+    let [_, _, _, h, m, s] = winkit::now();
+    format!("{}:{m:02}:{s:02} {}", if h % 12 == 0 { 12 } else { h % 12 }, if h < 12 { "AM" } else { "PM" })
 }
 
 impl App {
@@ -604,9 +597,9 @@ impl App {
                     break;
                 }
                 done.fetch_add(ch.len(), Ordering::Relaxed);
-                ctx.request_repaint();
+                ctx.request_repaint_of(egui::ViewportId::ROOT);
             }
-            ctx.request_repaint();
+            ctx.request_repaint_of(egui::ViewportId::ROOT);
         });
     }
 

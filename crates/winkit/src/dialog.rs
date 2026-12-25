@@ -13,7 +13,8 @@ pub fn window<R>(ctx: &egui::Context, key: &str, title: &str, size: Vec2, resiza
         vb = vb.with_min_inner_size(size).with_max_inner_size(size).with_maximize_button(false).with_minimize_button(false);
     }
     if let Some(o) = ctx.input(|i| i.viewport().outer_rect) {
-        vb = vb.with_position(o.center() - size / 2.0 - vec2(0.0, 14.0));
+        let q = o.center() - size / 2.0 - vec2(0.0, 14.0);
+        vb = vb.with_position(pos2(q.x.max(0.0), q.y.max(0.0)));
     }
     ctx.show_viewport_immediate(ViewportId::from_hash_of(key), vb, |ui, _| {
         ui.painter().rect_filled(ui.ctx().content_rect(), 0.0, skin::FACE);

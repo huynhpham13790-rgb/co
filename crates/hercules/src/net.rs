@@ -45,7 +45,7 @@ pub struct Out {
 impl Out {
     pub fn send(&self, m: Msg) {
         let _ = self.tx.send((self.chan, self.gen, m));
-        self.ctx.request_repaint();
+        self.ctx.request_repaint_of(egui::ViewportId::ROOT);
     }
 }
 

@@ -55,14 +55,23 @@ struct Cache(Arc<egui::mutex::Mutex<HashMap<String, Option<egui::TextureHandle>>
 
 /// Texture của icon rel (ví dụ "hercules/BitBtn1"), None nếu chưa chạy stm32-setup.
 pub fn icon(ctx: &egui::Context, rel: &str) -> Option<egui::TextureHandle> {
+    icon_px(ctx, rel, 0)
+}
+
+/// Như icon nhưng thu ảnh về px điểm (0 = giữ nguyên cỡ).
+pub fn icon_px(ctx: &egui::Context, rel: &str, px: u32) -> Option<egui::TextureHandle> {
     let cache = ctx.data_mut(|d| d.get_temp_mut_or_default::<Cache>(egui::Id::NULL).clone());
-    if let Some(t) = cache.0.lock().get(rel) {
+    let key = format!("{rel}@{px}");
+    if let Some(t) = cache.0.lock().get(&key) {
         return t.clone();
     }
-    let tex = decode(rel).map(|i| {
+    let tex = decode(rel).map(|mut i| {
+        if px > 0 && i.width() > px {
+            i = image::imageops::resize(&i, px, px * i.height() / i.width(), image::imageops::FilterType::CatmullRom);
+        }
         let img = egui::ColorImage::from_rgba_unmultiplied([i.width() as usize, i.height() as usize], i.as_raw());
-        ctx.load_texture(rel, img, egui::TextureOptions::NEAREST)
+        ctx.load_texture(&key, img, egui::TextureOptions::NEAREST)
     });
-    cache.0.lock().insert(rel.to_owned(), tex.clone());
+    cache.0.lock().insert(key, tex.clone());
     tex
 }
