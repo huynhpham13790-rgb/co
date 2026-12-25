@@ -1,0 +1,17 @@
+[package]
+name = "stlink-utility"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+default-run = "stlink-utility"
+
+[dependencies]
+winkit.workspace = true
+stm32-core.workspace = true
+eframe.workspace = true
+egui.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+rfd.workspace = true
+anyhow.workspace = true

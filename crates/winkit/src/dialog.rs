@@ -1,0 +1,124 @@
+//! Hộp thoại: mỗi hộp là một cửa sổ riêng như trên Windows.
+use crate::skin::{self, Look, Skin};
+use egui::{pos2, vec2, Align2, Color32, Key, Rect, Sense, Stroke, Ui, Vec2, ViewportBuilder, ViewportId};
+
+/// Mở cửa sổ con kích thước cố định. Trả về (kết quả, người dùng bấm nút X hoặc Esc).
+pub fn modal<R>(ctx: &egui::Context, key: &str, title: &str, size: Vec2, mut f: impl FnMut(&mut Ui) -> R) -> (R, bool) {
+    window(ctx, key, title, size, false, &mut f)
+}
+
+pub fn window<R>(ctx: &egui::Context, key: &str, title: &str, size: Vec2, resizable: bool, f: &mut dyn FnMut(&mut Ui) -> R) -> (R, bool) {
+    let mut vb = ViewportBuilder::default().with_title(title).with_inner_size(size).with_resizable(resizable).with_window_type(egui::X11WindowType::Dialog).with_always_on_top();
+    if !resizable {
+        vb = vb.with_min_inner_size(size).with_max_inner_size(size).with_maximize_button(false).with_minimize_button(false);
+    }
+    if let Some(o) = ctx.input(|i| i.viewport().outer_rect) {
+        vb = vb.with_position(o.center() - size / 2.0 - vec2(0.0, 14.0));
+    }
+    ctx.show_viewport_immediate(ViewportId::from_hash_of(key), vb, |ui, _| {
+        ui.painter().rect_filled(ui.ctx().content_rect(), 0.0, skin::FACE);
+        let r = f(ui);
+        let close = ui.input(|i| i.viewport().close_requested() || i.key_pressed(Key::Escape));
+        (r, close)
+    })
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum MsgIcon {
+    Info,
+    Warning,
+    Error,
+    Question,
+}
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Buttons {
+    Ok,
+    OkCancel,
+    YesNo,
+}
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Answer {
+    Yes,
+    No,
+}
+
+#[derive(Clone, Debug)]
+pub struct MsgBox {
+    pub title: String,
+    pub text: String,
+    pub icon: MsgIcon,
+    pub buttons: Buttons,
+    /// Nhãn để chương trình biết câu trả lời thuộc về việc gì.
+    pub tag: String,
+}
+
+impl MsgBox {
+    pub fn new(icon: MsgIcon, title: &str, text: impl Into<String>) -> Self {
+        MsgBox { title: title.into(), text: text.into(), icon, buttons: Buttons::Ok, tag: String::new() }
+    }
+    pub fn ask(title: &str, text: impl Into<String>, tag: &str) -> Self {
+        MsgBox { buttons: Buttons::YesNo, tag: tag.into(), ..Self::new(MsgIcon::Question, title, text) }
+    }
+    pub fn buttons(mut self, b: Buttons, tag: &str) -> Self {
+        self.buttons = b;
+        self.tag = tag.into();
+        self
+    }
+}
+
+pub fn draw_icon(p: &egui::Painter, c: egui::Pos2, i: MsgIcon) {
+    let white = Color32::WHITE;
+    match i {
+        MsgIcon::Warning => {
+            let y = Color32::from_rgb(255, 200, 40);
+            p.add(egui::Shape::convex_polygon(vec![c + vec2(0.0, -15.0), c + vec2(16.0, 14.0), c + vec2(-16.0, 14.0)], y, Stroke::new(1.0, Color32::from_rgb(190, 140, 0))));
+            p.text(c + vec2(0.0, 4.0), Align2::CENTER_CENTER, "!", skin::bold(20.0), Color32::BLACK);
+        }
+        _ => {
+            let (col, s) = match i {
+                MsgIcon::Error => (Color32::from_rgb(232, 17, 35), "×"),
+                MsgIcon::Info => (Color32::from_rgb(0, 120, 215), "i"),
+                _ => (Color32::from_rgb(0, 120, 215), "?"),
+            };
+            p.circle_filled(c, 15.5, col);
+            p.text(c, Align2::CENTER_CENTER, s, skin::bold(if i == MsgIcon::Error { 28.0 } else { 20.0 }), white);
+        }
+    }
+}
+
+/// Vẽ hộp thông báo đang chờ (nếu có). Trả về (tag, câu trả lời) khi đóng.
+pub fn message_box(ctx: &egui::Context, cur: &mut Option<MsgBox>) -> Option<(String, Answer)> {
+    let m = cur.clone()?;
+    let g = ctx.fonts_mut(|f| f.layout(m.text.clone(), skin::ide_font(), skin::TEXT, 420.0));
+    let size = vec2((g.size().x + 90.0).max(180.0), g.size().y.max(32.0) + 100.0).round();
+    let labels: &[&str] = match m.buttons {
+        Buttons::Ok => &["OK"],
+        Buttons::OkCancel => &["OK", "Cancel"],
+        Buttons::YesNo => &["Yes", "No"],
+    };
+    let (mut ans, close) = modal(ctx, "msgbox", &m.title, size, |ui| {
+        let full = Rect::from_min_size(pos2(0.0, 0.0), size);
+        let top = Rect::from_min_max(full.min, pos2(full.right(), full.bottom() - 46.0));
+        ui.painter().rect_filled(top, 0.0, Color32::WHITE);
+        draw_icon(ui.painter(), pos2(41.0, top.center().y), m.icon);
+        ui.painter().galley(pos2(68.0, (top.center().y - g.size().y / 2.0).round()), g.clone(), skin::TEXT);
+        let mut out = None;
+        for (i, l) in labels.iter().enumerate() {
+            let r = Rect::from_min_size(pos2(full.right() - 12.0 - 84.0 * (labels.len() - i) as f32, full.bottom() - 35.0), vec2(76.0, 24.0));
+            let resp = ui.interact(r, egui::Id::unique(("msgbtn", i)), Sense::click());
+            Skin::Win10.button(ui.painter(), r, Look { hover: resp.hovered(), down: resp.is_pointer_button_down_on(), default: i == 0, ..Default::default() });
+            skin::text(ui.painter(), r.center(), Align2::CENTER_CENTER, l, skin::ide_font(), skin::TEXT);
+            if resp.clicked() || (i == 0 && ui.input(|k| k.key_pressed(Key::Enter))) {
+                out = Some(if i == 0 { Answer::Yes } else { Answer::No });
+            }
+        }
+        out
+    });
+    if ans.is_none() && close {
+        ans = Some(if m.buttons == Buttons::Ok { Answer::Yes } else { Answer::No });
+    }
+    ans.map(|a| {
+        *cur = None;
+        (m.tag, a)
+    })
+}

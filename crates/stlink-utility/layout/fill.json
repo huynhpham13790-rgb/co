@@ -1,0 +1,113 @@
+{
+ "id": "fill",
+ "kind": "form",
+ "text": "Fill Memory",
+ "x": 0,
+ "y": 0,
+ "w": 222,
+ "h": 153,
+ "children": [
+  {
+   "id": "1126",
+   "kind": "button",
+   "x": 59,
+   "y": 120,
+   "w": 104,
+   "h": 20,
+   "text": "Fill Memory",
+   "default": true
+  },
+  {
+   "id": "s1",
+   "kind": "label",
+   "x": 20,
+   "y": 15,
+   "w": 92,
+   "h": 16,
+   "text": "Start Address",
+   "group": true
+  },
+  {
+   "id": "s2",
+   "kind": "label",
+   "x": 20,
+   "y": 62,
+   "w": 92,
+   "h": 16,
+   "text": "Data Value",
+   "group": true
+  },
+  {
+   "id": "s3",
+   "kind": "label",
+   "x": 20,
+   "y": 39,
+   "w": 92,
+   "h": 16,
+   "text": "Size (Bytes)",
+   "group": true
+  },
+  {
+   "id": "1127",
+   "kind": "edit",
+   "x": 101,
+   "y": 11,
+   "w": 102,
+   "h": 20
+  },
+  {
+   "id": "1128",
+   "kind": "edit",
+   "x": 101,
+   "y": 36,
+   "w": 102,
+   "h": 20
+  },
+  {
+   "id": "1067",
+   "kind": "edit",
+   "x": 101,
+   "y": 60,
+   "w": 102,
+   "h": 20
+  },
+  {
+   "id": "1129",
+   "kind": "radio",
+   "x": 23,
+   "y": 96,
+   "w": 50,
+   "h": 16,
+   "text": "8 Bits",
+   "group": true
+  },
+  {
+   "id": "1130",
+   "kind": "radio",
+   "x": 84,
+   "y": 96,
+   "w": 56,
+   "h": 16,
+   "text": "16 Bits"
+  },
+  {
+   "id": "1131",
+   "kind": "radio",
+   "x": 150,
+   "y": 96,
+   "w": 50,
+   "h": 16,
+   "text": "32 Bits"
+  },
+  {
+   "id": "s10",
+   "kind": "group",
+   "x": 18,
+   "y": 81,
+   "w": 185,
+   "h": 36,
+   "text": "Filling Data Size",
+   "group": true
+  }
+ ]
+}

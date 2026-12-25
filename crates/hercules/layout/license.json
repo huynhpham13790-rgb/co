@@ -1,0 +1,43 @@
+{
+ "id": "LicenseForm",
+ "kind": "form",
+ "x": 205,
+ "y": 118,
+ "w": 721,
+ "h": 495,
+ "text": "License information",
+ "children": [
+  {
+   "id": "RichEdit1",
+   "kind": "memo",
+   "x": 0,
+   "y": 0,
+   "w": 721,
+   "h": 457,
+   "readonly": true,
+   "anchors": [
+    "left",
+    "top",
+    "right"
+   ]
+  },
+  {
+   "id": "CloseButton",
+   "kind": "button",
+   "x": 648,
+   "y": 464,
+   "w": 67,
+   "h": 25,
+   "text": "&Close"
+  },
+  {
+   "id": "NeverShowCheckBox",
+   "kind": "check",
+   "x": 3,
+   "y": 467,
+   "w": 102,
+   "h": 17,
+   "text": "Don't show later"
+  }
+ ]
+}

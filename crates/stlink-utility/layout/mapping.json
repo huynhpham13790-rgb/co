@@ -1,0 +1,66 @@
+{
+ "id": "mapping",
+ "kind": "form",
+ "text": "Flash Memory Mapping",
+ "x": 0,
+ "y": 0,
+ "w": 341,
+ "h": 257,
+ "children": [
+  {
+   "id": "1",
+   "kind": "button",
+   "x": 176,
+   "y": 223,
+   "w": 75,
+   "h": 23,
+   "text": "Apply",
+   "default": true
+  },
+  {
+   "id": "2",
+   "kind": "button",
+   "x": 255,
+   "y": 223,
+   "w": 75,
+   "h": 23,
+   "text": "Cancel"
+  },
+  {
+   "id": "1070",
+   "kind": "list",
+   "x": 11,
+   "y": 11,
+   "w": 320,
+   "h": 210,
+   "text": "List1"
+  },
+  {
+   "id": "3",
+   "kind": "button",
+   "x": 90,
+   "y": 223,
+   "w": 75,
+   "h": 23,
+   "text": "Unselect all"
+  },
+  {
+   "id": "4",
+   "kind": "button",
+   "x": 11,
+   "y": 223,
+   "w": 75,
+   "h": 23,
+   "text": "Select all"
+  },
+  {
+   "id": "6",
+   "kind": "button",
+   "x": 90,
+   "y": 224,
+   "w": 75,
+   "h": 23,
+   "text": "Unselect all"
+  }
+ ]
+}

@@ -1,0 +1,17 @@
+[package]
+name = "stm32-setup"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+image.workspace = true
+inno = { version = "0.7", features = ["extract"] }
+msi = "0.11"
+cab = "0.6"
+zip = { version = "9", default-features = false, features = ["deflate"] }
+rusqlite = { version = "0.44", features = ["bundled"] }

@@ -1,0 +1,844 @@
+{
+ "id": "option_bytes",
+ "kind": "form",
+ "text": "Option Bytes",
+ "x": 0,
+ "y": 0,
+ "w": 407,
+ "h": 713,
+ "children": [
+  {
+   "id": "1",
+   "kind": "button",
+   "x": 236,
+   "y": 678,
+   "w": 75,
+   "h": 23,
+   "text": "Apply",
+   "default": true
+  },
+  {
+   "id": "2",
+   "kind": "button",
+   "x": 323,
+   "y": 678,
+   "w": 75,
+   "h": 23,
+   "text": "Cancel"
+  },
+  {
+   "id": "s2",
+   "kind": "group",
+   "x": 14,
+   "y": 2,
+   "w": 156,
+   "h": 44,
+   "text": "Read Out Protection"
+  },
+  {
+   "id": "s3",
+   "kind": "group",
+   "x": 11,
+   "y": 47,
+   "w": 387,
+   "h": 171,
+   "text": "User configuration option byte"
+  },
+  {
+   "id": "1061",
+   "kind": "combo",
+   "x": 21,
+   "y": 18,
+   "w": 141,
+   "h": 21
+  },
+  {
+   "id": "1062",
+   "kind": "check",
+   "x": 242,
+   "y": 158,
+   "w": 72,
+   "h": 18,
+   "text": "WDG_SW"
+  },
+  {
+   "id": "1063",
+   "kind": "check",
+   "x": 20,
+   "y": 156,
+   "w": 95,
+   "h": 18,
+   "text": "nRST_STOP"
+  },
+  {
+   "id": "1064",
+   "kind": "check",
+   "x": 20,
+   "y": 171,
+   "w": 95,
+   "h": 18,
+   "text": "nRST_STDBY"
+  },
+  {
+   "id": "s8",
+   "kind": "group",
+   "x": 11,
+   "y": 317,
+   "w": 387,
+   "h": 44,
+   "text": "User data storage option bytes"
+  },
+  {
+   "id": "s9",
+   "kind": "label",
+   "x": 38,
+   "y": 338,
+   "w": 56,
+   "h": 20,
+   "text": "Data 0 (H)",
+   "group": true
+  },
+  {
+   "id": "1065",
+   "kind": "edit",
+   "x": 92,
+   "y": 335,
+   "w": 56,
+   "h": 20
+  },
+  {
+   "id": "s11",
+   "kind": "label",
+   "x": 228,
+   "y": 338,
+   "w": 54,
+   "h": 20,
+   "text": "Data 1 (H)",
+   "group": true
+  },
+  {
+   "id": "1066",
+   "kind": "edit",
+   "x": 282,
+   "y": 335,
+   "w": 56,
+   "h": 20
+  },
+  {
+   "id": "1068",
+   "kind": "list",
+   "x": 26,
+   "y": 400,
+   "w": 360,
+   "h": 229,
+   "text": "List2"
+  },
+  {
+   "id": "3",
+   "kind": "button",
+   "x": 116,
+   "y": 635,
+   "w": 75,
+   "h": 23,
+   "text": "Select all",
+   "default": true
+  },
+  {
+   "id": "4",
+   "kind": "button",
+   "x": 32,
+   "y": 635,
+   "w": 75,
+   "h": 23,
+   "text": "Unselect all",
+   "default": true
+  },
+  {
+   "id": "1067",
+   "kind": "check",
+   "x": 315,
+   "y": 94,
+   "w": 53,
+   "h": 18,
+   "text": "nBFB2"
+  },
+  {
+   "id": "s17",
+   "kind": "group",
+   "x": 180,
+   "y": 2,
+   "w": 218,
+   "h": 44,
+   "text": "BOR Level"
+  },
+  {
+   "id": "1069",
+   "kind": "combo",
+   "x": 197,
+   "y": 18,
+   "w": 89,
+   "h": 21,
+   "enabled": false
+  },
+  {
+   "id": "1070",
+   "kind": "check",
+   "x": 242,
+   "y": 78,
+   "w": 54,
+   "h": 16,
+   "text": "nBoot1",
+   "visible": false
+  },
+  {
+   "id": "1071",
+   "kind": "check",
+   "x": 122,
+   "y": 172,
+   "w": 95,
+   "h": 18,
+   "text": "VDDA_Monitor",
+   "visible": false
+  },
+  {
+   "id": "1072",
+   "kind": "check",
+   "x": 242,
+   "y": 174,
+   "w": 143,
+   "h": 18,
+   "text": "SDADC12_VDD_Monitor"
+  },
+  {
+   "id": "1073",
+   "kind": "check",
+   "x": 20,
+   "y": 94,
+   "w": 95,
+   "h": 18,
+   "text": "nSRAM_Parity"
+  },
+  {
+   "id": "1114",
+   "kind": "combo",
+   "x": 201,
+   "y": 384,
+   "w": 143,
+   "h": 21
+  },
+  {
+   "id": "1117",
+   "kind": "label",
+   "x": 54,
+   "y": 387,
+   "w": 147,
+   "h": 15,
+   "text": "Flash protection mode:",
+   "group": true
+  },
+  {
+   "id": "1074",
+   "kind": "check",
+   "x": 242,
+   "y": 125,
+   "w": 56,
+   "h": 18,
+   "text": "DB1M",
+   "visible": false
+  },
+  {
+   "id": "1219",
+   "kind": "group",
+   "x": 11,
+   "y": 361,
+   "w": 387,
+   "h": 312,
+   "text": "Flash sectors protection"
+  },
+  {
+   "id": "1079",
+   "kind": "check",
+   "x": 242,
+   "y": 62,
+   "w": 54,
+   "h": 16,
+   "text": "nBoot0",
+   "visible": false
+  },
+  {
+   "id": "1080",
+   "kind": "check",
+   "x": 122,
+   "y": 141,
+   "w": 104,
+   "h": 18,
+   "text": "nBoot0_SW_Cfg",
+   "visible": false
+  },
+  {
+   "id": "1181",
+   "kind": "check",
+   "x": 20,
+   "y": 78,
+   "w": 95,
+   "h": 18,
+   "text": "WWDG_SW"
+  },
+  {
+   "id": "1096",
+   "kind": "check",
+   "x": 20,
+   "y": 62,
+   "w": 95,
+   "h": 18,
+   "text": "IWDG_STOP"
+  },
+  {
+   "id": "1183",
+   "kind": "check",
+   "x": 122,
+   "y": 62,
+   "w": 95,
+   "h": 18,
+   "text": "IWDG_STDBY"
+  },
+  {
+   "id": "1184",
+   "kind": "check",
+   "x": 20,
+   "y": 125,
+   "w": 95,
+   "h": 18,
+   "text": "SRAM2_PE"
+  },
+  {
+   "id": "1185",
+   "kind": "check",
+   "x": 20,
+   "y": 109,
+   "w": 95,
+   "h": 18,
+   "text": "SRAM2_RST"
+  },
+  {
+   "id": "1188",
+   "kind": "check",
+   "x": 20,
+   "y": 141,
+   "w": 92,
+   "h": 16,
+   "text": "nRST_SHDW"
+  },
+  {
+   "id": "1186",
+   "kind": "check",
+   "x": 122,
+   "y": 125,
+   "w": 95,
+   "h": 18,
+   "text": "PCROP_RDP"
+  },
+  {
+   "id": "1191",
+   "kind": "check",
+   "x": 315,
+   "y": 125,
+   "w": 80,
+   "h": 18,
+   "text": "DUALBANK"
+  },
+  {
+   "id": "s37",
+   "kind": "group",
+   "x": 11,
+   "y": 258,
+   "w": 387,
+   "h": 60,
+   "text": "Boot address option bytes"
+  },
+  {
+   "id": "s38",
+   "kind": "label",
+   "x": 33,
+   "y": 276,
+   "w": 86,
+   "h": 15,
+   "text": "BOOT_ADD0 (H)",
+   "group": true
+  },
+  {
+   "id": "s39",
+   "kind": "label",
+   "x": 33,
+   "y": 299,
+   "w": 84,
+   "h": 15,
+   "text": "BOOT_ADD1 (H)",
+   "group": true
+  },
+  {
+   "id": "1075",
+   "kind": "edit",
+   "x": 125,
+   "y": 273,
+   "w": 56,
+   "h": 20
+  },
+  {
+   "id": "1076",
+   "kind": "edit",
+   "x": 125,
+   "y": 294,
+   "w": 56,
+   "h": 20
+  },
+  {
+   "id": "1077",
+   "kind": "edit",
+   "x": 269,
+   "y": 273,
+   "w": 105,
+   "h": 20
+  },
+  {
+   "id": "1078",
+   "kind": "edit",
+   "x": 269,
+   "y": 294,
+   "w": 105,
+   "h": 20
+  },
+  {
+   "id": "s44",
+   "kind": "label",
+   "x": 198,
+   "y": 276,
+   "w": 68,
+   "h": 15,
+   "text": "Boot from (H)",
+   "group": true
+  },
+  {
+   "id": "s45",
+   "kind": "label",
+   "x": 198,
+   "y": 297,
+   "w": 68,
+   "h": 15,
+   "text": "Boot from (H)",
+   "group": true
+  },
+  {
+   "id": "1200",
+   "kind": "label",
+   "x": 29,
+   "y": 452,
+   "w": 95,
+   "h": 15,
+   "text": "PCROPA_strt  (H)",
+   "group": true
+  },
+  {
+   "id": "1081",
+   "kind": "edit",
+   "x": 128,
+   "y": 449,
+   "w": 56,
+   "h": 20
+  },
+  {
+   "id": "1083",
+   "kind": "edit",
+   "x": 275,
+   "y": 449,
+   "w": 105,
+   "h": 20
+  },
+  {
+   "id": "1201",
+   "kind": "label",
+   "x": 189,
+   "y": 452,
+   "w": 83,
+   "h": 15,
+   "text": "Start Address (H)",
+   "group": true
+  },
+  {
+   "id": "1202",
+   "kind": "label",
+   "x": 29,
+   "y": 475,
+   "w": 96,
+   "h": 15,
+   "text": "PCROPA_end (H)",
+   "group": true
+  },
+  {
+   "id": "1085",
+   "kind": "edit",
+   "x": 128,
+   "y": 471,
+   "w": 56,
+   "h": 20
+  },
+  {
+   "id": "1086",
+   "kind": "edit",
+   "x": 275,
+   "y": 473,
+   "w": 105,
+   "h": 20
+  },
+  {
+   "id": "1203",
+   "kind": "label",
+   "x": 189,
+   "y": 476,
+   "w": 83,
+   "h": 15,
+   "text": "End Address  (H)",
+   "group": true
+  },
+  {
+   "id": "1204",
+   "kind": "label",
+   "x": 29,
+   "y": 567,
+   "w": 95,
+   "h": 15,
+   "text": "PCROPB_strt  (H)",
+   "group": true
+  },
+  {
+   "id": "1087",
+   "kind": "edit",
+   "x": 126,
+   "y": 566,
+   "w": 56,
+   "h": 20
+  },
+  {
+   "id": "1088",
+   "kind": "edit",
+   "x": 273,
+   "y": 567,
+   "w": 105,
+   "h": 20
+  },
+  {
+   "id": "1205",
+   "kind": "label",
+   "x": 189,
+   "y": 570,
+   "w": 83,
+   "h": 15,
+   "text": "Start Address (H)",
+   "group": true
+  },
+  {
+   "id": "1206",
+   "kind": "label",
+   "x": 29,
+   "y": 592,
+   "w": 93,
+   "h": 15,
+   "text": "PCROPB_end (H)",
+   "group": true
+  },
+  {
+   "id": "1089",
+   "kind": "edit",
+   "x": 126,
+   "y": 588,
+   "w": 56,
+   "h": 20
+  },
+  {
+   "id": "1090",
+   "kind": "edit",
+   "x": 273,
+   "y": 590,
+   "w": 105,
+   "h": 20
+  },
+  {
+   "id": "1207",
+   "kind": "label",
+   "x": 189,
+   "y": 593,
+   "w": 83,
+   "h": 15,
+   "text": "End Address  (H)",
+   "group": true
+  },
+  {
+   "id": "1198",
+   "kind": "check",
+   "x": 30,
+   "y": 429,
+   "w": 168,
+   "h": 16,
+   "text": "Read/Write Protection Bank A"
+  },
+  {
+   "id": "1199",
+   "kind": "check",
+   "x": 30,
+   "y": 544,
+   "w": 168,
+   "h": 16,
+   "text": "Read/Write Protection Bank B"
+  },
+  {
+   "id": "1209",
+   "kind": "check",
+   "x": 236,
+   "y": 499,
+   "w": 125,
+   "h": 16,
+   "text": "Protect entire Bank A"
+  },
+  {
+   "id": "1189",
+   "kind": "check",
+   "x": 236,
+   "y": 616,
+   "w": 125,
+   "h": 16,
+   "text": "Protect entire Bank B"
+  },
+  {
+   "id": "1211",
+   "kind": "group",
+   "x": 24,
+   "y": 418,
+   "w": 363,
+   "h": 104
+  },
+  {
+   "id": "1212",
+   "kind": "group",
+   "x": 24,
+   "y": 533,
+   "w": 362,
+   "h": 101
+  },
+  {
+   "id": "1192",
+   "kind": "check",
+   "x": 242,
+   "y": 109,
+   "w": 63,
+   "h": 16,
+   "text": "nDBANK"
+  },
+  {
+   "id": "1082",
+   "kind": "check",
+   "x": 122,
+   "y": 94,
+   "w": 104,
+   "h": 18,
+   "text": "FZ_IWDG_STOP",
+   "visible": false
+  },
+  {
+   "id": "1084",
+   "kind": "check",
+   "x": 122,
+   "y": 109,
+   "w": 120,
+   "h": 18,
+   "text": "FZ_IWDG_STDBY",
+   "visible": false
+  },
+  {
+   "id": "1193",
+   "kind": "check",
+   "x": 242,
+   "y": 94,
+   "w": 65,
+   "h": 16,
+   "text": "nDBOOT"
+  },
+  {
+   "id": "1214",
+   "kind": "check",
+   "x": 315,
+   "y": 63,
+   "w": 66,
+   "h": 16,
+   "text": "nBOOT0"
+  },
+  {
+   "id": "1215",
+   "kind": "check",
+   "x": 122,
+   "y": 156,
+   "w": 84,
+   "h": 18,
+   "text": "nSWBOOT0"
+  },
+  {
+   "id": "1091",
+   "kind": "check",
+   "x": 315,
+   "y": 78,
+   "w": 60,
+   "h": 18,
+   "text": "BOOT1",
+   "visible": false
+  },
+  {
+   "id": "1092",
+   "kind": "check",
+   "x": 315,
+   "y": 109,
+   "w": 80,
+   "h": 18,
+   "text": "nBOOT_SEL",
+   "visible": false
+  },
+  {
+   "id": "1093",
+   "kind": "check",
+   "x": 122,
+   "y": 78,
+   "w": 87,
+   "h": 18,
+   "text": "IWDG_ULP",
+   "visible": false
+  },
+  {
+   "id": "1218",
+   "kind": "tabs",
+   "x": 26,
+   "y": 380,
+   "w": 362,
+   "h": 21,
+   "group": true
+  },
+  {
+   "id": "1094",
+   "kind": "list",
+   "x": 26,
+   "y": 400,
+   "w": 360,
+   "h": 229
+  },
+  {
+   "id": "1220",
+   "kind": "group",
+   "x": 17,
+   "y": 393,
+   "w": 377,
+   "h": 273
+  },
+  {
+   "id": "1095",
+   "kind": "combo",
+   "x": 305,
+   "y": 18,
+   "w": 89,
+   "h": 21,
+   "enabled": false
+  },
+  {
+   "id": "1097",
+   "kind": "check",
+   "x": 242,
+   "y": 141,
+   "w": 56,
+   "h": 18,
+   "text": "IRHEN",
+   "visible": false
+  },
+  {
+   "id": "1099",
+   "kind": "edit",
+   "x": 125,
+   "y": 232,
+   "w": 56,
+   "h": 20
+  },
+  {
+   "id": "1274",
+   "kind": "label",
+   "x": 33,
+   "y": 236,
+   "w": 69,
+   "h": 15,
+   "text": "SEC_SIZE",
+   "group": true
+  },
+  {
+   "id": "s84",
+   "kind": "group",
+   "x": 11,
+   "y": 218,
+   "w": 387,
+   "h": 41,
+   "text": "Security option bytes"
+  },
+  {
+   "id": "1100",
+   "kind": "check",
+   "x": 264,
+   "y": 232,
+   "w": 95,
+   "h": 18,
+   "text": "BOOT_LOCK",
+   "visible": false
+  },
+  {
+   "id": "1101",
+   "kind": "check",
+   "x": 315,
+   "y": 141,
+   "w": 59,
+   "h": 18,
+   "text": "BOREN",
+   "visible": false
+  },
+  {
+   "id": "1102",
+   "kind": "combo",
+   "x": 140,
+   "y": 193,
+   "w": 146,
+   "h": 21,
+   "enabled": false
+  },
+  {
+   "id": "1275",
+   "kind": "label",
+   "x": 38,
+   "y": 198,
+   "w": 69,
+   "h": 15,
+   "text": "NRST_MODE",
+   "group": true
+  },
+  {
+   "id": "1276",
+   "kind": "label",
+   "x": 185,
+   "y": 23,
+   "w": 12,
+   "h": 13,
+   "text": "F",
+   "group": true
+  },
+  {
+   "id": "1277",
+   "kind": "label",
+   "x": 291,
+   "y": 23,
+   "w": 12,
+   "h": 13,
+   "text": "R",
+   "group": true
+  }
+ ]
+}

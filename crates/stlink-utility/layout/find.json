@@ -1,0 +1,78 @@
+{
+ "id": "find",
+ "kind": "form",
+ "text": "Find Data",
+ "x": 0,
+ "y": 0,
+ "w": 218,
+ "h": 140,
+ "children": [
+  {
+   "id": "1125",
+   "kind": "edit",
+   "x": 35,
+   "y": 26,
+   "w": 146,
+   "h": 20,
+   "align": "center",
+   "group": true
+  },
+  {
+   "id": "32849",
+   "kind": "button",
+   "x": 65,
+   "y": 109,
+   "w": 87,
+   "h": 20,
+   "text": "Find Data",
+   "default": true
+  },
+  {
+   "id": "s2",
+   "kind": "group",
+   "x": 9,
+   "y": 11,
+   "w": 198,
+   "h": 39,
+   "text": "Data Value"
+  },
+  {
+   "id": "1132",
+   "kind": "radio",
+   "x": 53,
+   "y": 65,
+   "w": 44,
+   "h": 16,
+   "text": "Hex",
+   "group": true
+  },
+  {
+   "id": "1133",
+   "kind": "radio",
+   "x": 117,
+   "y": 65,
+   "w": 45,
+   "h": 16,
+   "text": "Ascii"
+  },
+  {
+   "id": "s5",
+   "kind": "group",
+   "x": 9,
+   "y": 50,
+   "w": 198,
+   "h": 52,
+   "text": "Data type",
+   "group": true
+  },
+  {
+   "id": "1134",
+   "kind": "check",
+   "x": 63,
+   "y": 85,
+   "w": 89,
+   "h": 15,
+   "text": " Case sensitive"
+  }
+ ]
+}

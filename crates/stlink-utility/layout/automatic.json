@@ -1,0 +1,177 @@
+{
+ "id": "automatic",
+ "kind": "form",
+ "text": "Automatic Mode",
+ "x": 0,
+ "y": 0,
+ "w": 348,
+ "h": 307,
+ "children": [
+  {
+   "id": "1",
+   "kind": "button",
+   "x": 183,
+   "y": 273,
+   "w": 75,
+   "h": 23,
+   "text": "Start",
+   "default": true
+  },
+  {
+   "id": "2",
+   "kind": "button",
+   "x": 135,
+   "y": 273,
+   "w": 47,
+   "h": 23,
+   "text": "Exit",
+   "visible": false
+  },
+  {
+   "id": "1078",
+   "kind": "button",
+   "x": 282,
+   "y": 31,
+   "w": 51,
+   "h": 24,
+   "text": "Browse"
+  },
+  {
+   "id": "s3",
+   "kind": "group",
+   "x": 11,
+   "y": 11,
+   "w": 326,
+   "h": 54,
+   "text": "File"
+  },
+  {
+   "id": "1066",
+   "kind": "edit",
+   "x": 20,
+   "y": 33,
+   "w": 261,
+   "h": 20,
+   "readonly": true
+  },
+  {
+   "id": "1093",
+   "kind": "button",
+   "x": 174,
+   "y": 221,
+   "w": 71,
+   "h": 20,
+   "text": "Configure..."
+  },
+  {
+   "id": "s6",
+   "kind": "group",
+   "x": 11,
+   "y": 65,
+   "w": 326,
+   "h": 205,
+   "text": "Actions"
+  },
+  {
+   "id": "1094",
+   "kind": "check",
+   "x": 24,
+   "y": 223,
+   "w": 144,
+   "h": 18,
+   "text": "Option bytes configuration"
+  },
+  {
+   "id": "1097",
+   "kind": "check",
+   "x": 24,
+   "y": 86,
+   "w": 176,
+   "h": 18,
+   "text": "Full chip erase"
+  },
+  {
+   "id": "1099",
+   "kind": "check",
+   "x": 24,
+   "y": 109,
+   "w": 176,
+   "h": 18,
+   "text": "Flash programming"
+  },
+  {
+   "id": "1100",
+   "kind": "check",
+   "x": 24,
+   "y": 244,
+   "w": 176,
+   "h": 18,
+   "text": "Run application"
+  },
+  {
+   "id": "3",
+   "kind": "button",
+   "x": 261,
+   "y": 273,
+   "w": 75,
+   "h": 23,
+   "text": "Stop",
+   "default": true
+  },
+  {
+   "id": "1106",
+   "kind": "check",
+   "x": 24,
+   "y": 154,
+   "w": 176,
+   "h": 18,
+   "text": "Verify"
+  },
+  {
+   "id": "1175",
+   "kind": "radio",
+   "x": 42,
+   "y": 179,
+   "w": 144,
+   "h": 16,
+   "text": "Verify while programming",
+   "group": true
+  },
+  {
+   "id": "1176",
+   "kind": "radio",
+   "x": 192,
+   "y": 179,
+   "w": 144,
+   "h": 16,
+   "text": "Verify after programming"
+  },
+  {
+   "id": "1096",
+   "kind": "check",
+   "x": 24,
+   "y": 202,
+   "w": 132,
+   "h": 16,
+   "text": "Full Memory Checksum"
+  },
+  {
+   "id": "1189",
+   "kind": "check",
+   "x": 222,
+   "y": 132,
+   "w": 101,
+   "h": 16,
+   "text": "Skip Flash Erase"
+  },
+  {
+   "id": "1225",
+   "kind": "check",
+   "x": 42,
+   "y": 132,
+   "w": 173,
+   "h": 16,
+   "text": "Skip Flash Protection verification"
+  }
+ ]
+}

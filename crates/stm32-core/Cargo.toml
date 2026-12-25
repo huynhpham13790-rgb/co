@@ -1,0 +1,16 @@
+[package]
+name = "stm32-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+probe-rs = "0.32"
+object = "0.41"
+addr2line = "0.27"
+gimli = "0.34"
+ihex = "3"

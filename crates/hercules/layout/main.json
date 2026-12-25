@@ -1,0 +1,3678 @@
+{
+ "id": "Form1",
+ "kind": "form",
+ "x": 295,
+ "y": 134,
+ "w": 621,
+ "h": 514,
+ "text": "Hercules SETUP utility by HW-group.com",
+ "children": [
+  {
+   "id": "PageControl1",
+   "kind": "pages",
+   "x": 0,
+   "y": 0,
+   "w": 621,
+   "h": 514,
+   "anchors": [
+    "left",
+    "top",
+    "right",
+    "bottom"
+   ],
+   "children": [
+    {
+     "id": "TabSheet1",
+     "kind": "page",
+     "x": 4,
+     "y": 24,
+     "w": 613,
+     "h": 486,
+     "text": "UDP Setup",
+     "children": [
+      {
+       "id": "StatusLabel",
+       "kind": "label",
+       "x": 8,
+       "y": 8,
+       "w": 105,
+       "h": 13,
+       "text": "0 devices were found:"
+      },
+      {
+       "id": "Label33",
+       "kind": "label",
+       "x": 448,
+       "y": 128,
+       "w": 60,
+       "h": 13,
+       "text": "Device type:"
+      },
+      {
+       "id": "Label34",
+       "kind": "label",
+       "x": 448,
+       "y": 144,
+       "w": 91,
+       "h": 13,
+       "text": "Unspecified device"
+      },
+      {
+       "id": "Label35",
+       "kind": "label",
+       "x": 448,
+       "y": 168,
+       "w": 57,
+       "h": 13,
+       "text": "FW version:"
+      },
+      {
+       "id": "Label36",
+       "kind": "label",
+       "x": 448,
+       "y": 184,
+       "w": 46,
+       "h": 13,
+       "text": "Unknown"
+      },
+      {
+       "id": "MACListBox",
+       "kind": "list",
+       "x": 8,
+       "y": 24,
+       "w": 257,
+       "h": 321,
+       "hint": "Click for Read/Write parameters from/to this device"
+      },
+      {
+       "id": "BitBtn1",
+       "kind": "button",
+       "x": 448,
+       "y": 24,
+       "w": 153,
+       "h": 25,
+       "text": "&Find devices",
+       "hint": "Search for all devices on the network",
+       "glyph": "BitBtn1"
+      },
+      {
+       "id": "ApplyBitBtn",
+       "kind": "button",
+       "x": 448,
+       "y": 56,
+       "w": 153,
+       "h": 25,
+       "text": "&Apply changes",
+       "hint": "Write new configuration to the device",
+       "enabled": false,
+       "glyph": "ApplyBitBtn"
+      },
+      {
+       "id": "GroupBox3",
+       "kind": "group",
+       "x": 280,
+       "y": 16,
+       "w": 153,
+       "h": 233,
+       "text": " Required parameters ",
+       "children": [
+        {
+         "id": "NameLabel",
+         "kind": "label",
+         "x": 12,
+         "y": 24,
+         "w": 67,
+         "h": 13,
+         "text": "Module name:"
+        },
+        {
+         "id": "IPEditLabel",
+         "kind": "label",
+         "text": "Module IP",
+         "w": 48,
+         "h": 13,
+         "x": 12,
+         "y": 64
+        },
+        {
+         "id": "IPEdit",
+         "kind": "edit",
+         "x": 12,
+         "y": 80,
+         "w": 129,
+         "h": 21
+        },
+        {
+         "id": "MaskEditLabel",
+         "kind": "label",
+         "text": "Module IP mask",
+         "w": 76,
+         "h": 13,
+         "x": 12,
+         "y": 144
+        },
+        {
+         "id": "MaskEdit",
+         "kind": "edit",
+         "x": 12,
+         "y": 160,
+         "w": 129,
+         "h": 21
+        },
+        {
+         "id": "User1EditLabel",
+         "kind": "label",
+         "text": "Gateway",
+         "w": 42,
+         "h": 13,
+         "x": 12,
+         "y": 184
+        },
+        {
+         "id": "User1Edit",
+         "kind": "edit",
+         "x": 12,
+         "y": 200,
+         "w": 129,
+         "h": 21
+        },
+        {
+         "id": "PortEditLabel",
+         "kind": "label",
+         "text": "Port",
+         "w": 19,
+         "h": 13,
+         "x": 12,
+         "y": 104
+        },
+        {
+         "id": "PortEdit",
+         "kind": "edit",
+         "x": 12,
+         "y": 120,
+         "w": 49,
+         "h": 21
+        },
+        {
+         "id": "NameEdit",
+         "kind": "edit",
+         "x": 12,
+         "y": 40,
+         "w": 129,
+         "h": 21
+        }
+       ]
+      },
+      {
+       "id": "TCPSetupBitBtn",
+       "kind": "button",
+       "x": 8,
+       "y": 368,
+       "w": 257,
+       "h": 25,
+       "text": "TCP &Setup configuration",
+       "hint": "Configure device's parameters via TCP Client Tab on the TCP Setup port 99",
+       "enabled": false,
+       "glyph": "TCPSetupBitBtn"
+      },
+      {
+       "id": "TCPConnectionBitBtn",
+       "kind": "button",
+       "x": 8,
+       "y": 400,
+       "w": 257,
+       "h": 25,
+       "text": "&Connect with TCP Client",
+       "hint": "Open the TCP Client Tab with connection to defined TCP port. Mostly, it's used as data connection",
+       "enabled": false,
+       "glyph": "TCPConnectionBitBtn"
+      },
+      {
+       "id": "OpenInWebBitBtn",
+       "kind": "button",
+       "x": 8,
+       "y": 432,
+       "w": 257,
+       "h": 25,
+       "text": "Open in the WEB Browser",
+       "hint": "Open device with IP address on specific port in the Web Browser",
+       "enabled": false,
+       "glyph": "OpenInWebBitBtn"
+      },
+      {
+       "id": "RestoreBitBtn",
+       "kind": "button",
+       "x": 448,
+       "y": 88,
+       "w": 153,
+       "h": 25,
+       "text": "&Restore default values",
+       "enabled": false,
+       "glyph": "RestoreBitBtn"
+      },
+      {
+       "id": "GroupBox4",
+       "kind": "group",
+       "x": 448,
+       "y": 216,
+       "w": 154,
+       "h": 129,
+       "text": " IP Filter ",
+       "children": [
+        {
+         "id": "FWIPEditLabel",
+         "kind": "label",
+         "text": "IP Filter Address Range",
+         "w": 111,
+         "h": 13,
+         "x": 12,
+         "y": 28
+        },
+        {
+         "id": "FWIPEdit",
+         "kind": "edit",
+         "x": 12,
+         "y": 44,
+         "w": 129,
+         "h": 21,
+         "hint": "IP address of a network or computer that is allowed to communicate with the device. 0.0.0.0 accept all communication requests."
+        },
+        {
+         "id": "FWMaskEditLabel",
+         "kind": "label",
+         "text": "IP Filter MASK",
+         "w": 68,
+         "h": 13,
+         "x": 12,
+         "y": 76
+        },
+        {
+         "id": "FWMaskEdit",
+         "kind": "edit",
+         "x": 12,
+         "y": 92,
+         "w": 129,
+         "h": 21,
+         "hint": "This mask restricts addresses that can communicate with the device. (IP requesting access AND IP Filter MASK = IP Filter Address Range)"
+        }
+       ]
+      },
+      {
+       "id": "GroupBox5",
+       "kind": "group",
+       "x": 280,
+       "y": 256,
+       "w": 153,
+       "h": 121,
+       "text": " Settings ",
+       "children": [
+        {
+         "id": "CheckBox14",
+         "kind": "check",
+         "x": 12,
+         "y": 24,
+         "w": 129,
+         "h": 17,
+         "text": "TCP TEA authorization",
+         "hint": "Enable Tiny Encryption Algorithm, used with defined KEY (Pasword) for the TCP Connection authorisation"
+        },
+        {
+         "id": "CheckBox15",
+         "kind": "check",
+         "x": 12,
+         "y": 48,
+         "w": 129,
+         "h": 17,
+         "text": "Enable NVT",
+         "hint": "Enable Network Virtual Terminal for remote command control with using FF prefix"
+        },
+        {
+         "id": "CheckBox26",
+         "kind": "check",
+         "x": 12,
+         "y": 72,
+         "w": 121,
+         "h": 17,
+         "text": "Enable TCP setup",
+         "hint": "Enable TCP Setup remote configuration (TCP Server on the port 99)"
+        },
+        {
+         "id": "CheckBox9",
+         "kind": "check",
+         "x": 12,
+         "y": 96,
+         "w": 97,
+         "h": 17,
+         "text": "Enable DHCP"
+        }
+       ]
+      },
+      {
+       "id": "GroupBox7",
+       "kind": "group",
+       "x": 280,
+       "y": 384,
+       "w": 153,
+       "h": 81,
+       "text": " Your PC network settings ",
+       "children": [
+        {
+         "id": "LIPLabel",
+         "kind": "label",
+         "x": 63,
+         "y": 24,
+         "w": 3,
+         "h": 13,
+         "text": "-"
+        },
+        {
+         "id": "LNetmaskLabel",
+         "kind": "label",
+         "x": 63,
+         "y": 40,
+         "w": 3,
+         "h": 13,
+         "text": "-"
+        },
+        {
+         "id": "LGatewayLabel",
+         "kind": "label",
+         "x": 63,
+         "y": 56,
+         "w": 3,
+         "h": 13,
+         "text": "-"
+        },
+        {
+         "id": "Label1",
+         "kind": "label",
+         "x": 16,
+         "y": 24,
+         "w": 13,
+         "h": 13,
+         "text": "IP:"
+        },
+        {
+         "id": "Label42",
+         "kind": "label",
+         "x": 16,
+         "y": 40,
+         "w": 33,
+         "h": 13,
+         "text": "MASK:"
+        },
+        {
+         "id": "Label43",
+         "kind": "label",
+         "x": 16,
+         "y": 56,
+         "w": 22,
+         "h": 13,
+         "text": "GW:"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "TabSheet2",
+     "kind": "page",
+     "x": 4,
+     "y": 24,
+     "w": 613,
+     "h": 486,
+     "text": "Serial",
+     "children": [
+      {
+       "id": "SerialLabel",
+       "kind": "label",
+       "x": 0,
+       "y": 0,
+       "w": 97,
+       "h": 13,
+       "text": "Received/Sent data"
+      },
+      {
+       "id": "SerialRichEdit",
+       "kind": "memo",
+       "x": 0,
+       "y": 13,
+       "w": 478,
+       "h": 310,
+       "anchors": [
+        "left",
+        "top",
+        "right",
+        "bottom"
+       ]
+      },
+      {
+       "id": "SerialGroupBox",
+       "kind": "group",
+       "x": 485,
+       "y": 8,
+       "w": 127,
+       "h": 361,
+       "text": " Serial ",
+       "anchors": [
+        "top",
+        "right"
+       ],
+       "children": [
+        {
+         "id": "SerialBaudLabel",
+         "kind": "label",
+         "x": 7,
+         "y": 56,
+         "w": 25,
+         "h": 13,
+         "text": "Baud"
+        },
+        {
+         "id": "SerialParityLabel",
+         "kind": "label",
+         "x": 7,
+         "y": 136,
+         "w": 26,
+         "h": 13,
+         "text": "Parity"
+        },
+        {
+         "id": "SerialHandshakeLabel",
+         "kind": "label",
+         "x": 7,
+         "y": 176,
+         "w": 55,
+         "h": 13,
+         "text": "Handshake"
+        },
+        {
+         "id": "SerialNameLabel",
+         "kind": "label",
+         "x": 7,
+         "y": 16,
+         "w": 28,
+         "h": 13,
+         "text": "Name"
+        },
+        {
+         "id": "SerialModeLabel",
+         "kind": "label",
+         "x": 7,
+         "y": 216,
+         "w": 27,
+         "h": 13,
+         "text": "Mode"
+        },
+        {
+         "id": "SerialDataSizeLabel",
+         "kind": "label",
+         "x": 8,
+         "y": 96,
+         "w": 44,
+         "h": 13,
+         "text": "Data size"
+        },
+        {
+         "id": "ComPortBaudComboBox",
+         "kind": "combo",
+         "x": 8,
+         "y": 72,
+         "w": 113,
+         "h": 21,
+         "text": "9600",
+         "items": [
+          "600",
+          "1200",
+          "2400",
+          "4800",
+          "9600",
+          "14400",
+          "19200",
+          "38400",
+          "56000",
+          "57600",
+          "115200"
+         ],
+         "sel": 4
+        },
+        {
+         "id": "ComPortParityComboBox",
+         "kind": "combo",
+         "x": 8,
+         "y": 152,
+         "w": 113,
+         "h": 21,
+         "text": "none",
+         "items": [
+          "none",
+          "even",
+          "odd",
+          "mark"
+         ],
+         "sel": 0
+        },
+        {
+         "id": "ComPortHandshakeComboBox",
+         "kind": "combo",
+         "x": 8,
+         "y": 192,
+         "w": 113,
+         "h": 21,
+         "text": "OFF",
+         "items": [
+          "OFF",
+          "RTS/CTS",
+          "Xon/Xoff"
+         ],
+         "sel": 0
+        },
+        {
+         "id": "SerialOpenCloseBitBtn",
+         "kind": "button",
+         "x": 8,
+         "y": 298,
+         "w": 113,
+         "h": 25,
+         "text": "Open",
+         "hint": "Open/close serial port",
+         "glyph": "SerialOpenCloseBitBtn"
+        },
+        {
+         "id": "ComPortNameComboBox",
+         "kind": "combo",
+         "x": 8,
+         "y": 32,
+         "w": 113,
+         "h": 21
+        },
+        {
+         "id": "ComPortModeComboBox",
+         "kind": "combo",
+         "x": 8,
+         "y": 232,
+         "w": 113,
+         "h": 21,
+         "text": "Free",
+         "items": [
+          "Free",
+          "PortStore test",
+          "Data",
+          "Setup"
+         ],
+         "sel": 0
+        },
+        {
+         "id": "HWgFWUpdateButton",
+         "kind": "button",
+         "x": 8,
+         "y": 330,
+         "w": 113,
+         "h": 25,
+         "text": "HWg FW update",
+         "hint": "Module firmware update via 1k Xmodem"
+        },
+        {
+         "id": "ComPortDataSizeComboBox",
+         "kind": "combo",
+         "x": 8,
+         "y": 112,
+         "w": 113,
+         "h": 21,
+         "text": "8",
+         "items": [
+          "7",
+          "8"
+         ],
+         "sel": 1
+        }
+       ]
+      },
+      {
+       "id": "SerialSendGroupBox",
+       "kind": "group",
+       "x": 0,
+       "y": 373,
+       "w": 478,
+       "h": 111,
+       "text": " Send ",
+       "anchors": [
+        "left",
+        "right",
+        "bottom"
+       ],
+       "children": [
+        {
+         "id": "SerialSendEdit1",
+         "kind": "edit",
+         "x": 8,
+         "y": 18,
+         "w": 358,
+         "h": 21,
+         "maxlen": 1024,
+         "anchors": [
+          "left",
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "SerialSendEdit2",
+         "kind": "edit",
+         "x": 8,
+         "y": 50,
+         "w": 358,
+         "h": 21,
+         "maxlen": 1024,
+         "anchors": [
+          "left",
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "SerialSendEdit3",
+         "kind": "edit",
+         "x": 8,
+         "y": 82,
+         "w": 358,
+         "h": 21,
+         "maxlen": 1024,
+         "anchors": [
+          "left",
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "SerialSendCheckBox1",
+         "kind": "check",
+         "x": 373,
+         "y": 20,
+         "w": 49,
+         "h": 17,
+         "text": "HEX",
+         "hint": "If checked then data is sent in hexadecimal format.",
+         "anchors": [
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "SerialSendCheckBox2",
+         "kind": "check",
+         "x": 373,
+         "y": 52,
+         "w": 49,
+         "h": 17,
+         "text": "HEX",
+         "hint": "If checked then data is sent in hexadecimal format.",
+         "anchors": [
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "SerialSendCheckBox3",
+         "kind": "check",
+         "x": 373,
+         "y": 84,
+         "w": 49,
+         "h": 17,
+         "text": "HEX",
+         "hint": "If checked then data is sent in hexadecimal format.",
+         "anchors": [
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "SerialSendButton1",
+         "kind": "button",
+         "x": 417,
+         "y": 16,
+         "w": 51,
+         "h": 25,
+         "text": "Send",
+         "hint": "Send macro (Press F1 to send this macro)",
+         "enabled": false,
+         "anchors": [
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "SerialSendButton2",
+         "kind": "button",
+         "x": 417,
+         "y": 48,
+         "w": 51,
+         "h": 25,
+         "text": "Send",
+         "hint": "Send macro (Press F2 to send this macro)",
+         "enabled": false,
+         "anchors": [
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "SerialSendButton3",
+         "kind": "button",
+         "x": 417,
+         "y": 80,
+         "w": 51,
+         "h": 25,
+         "text": "Send",
+         "hint": "Send macro (Press F3 to send this macro)",
+         "enabled": false,
+         "anchors": [
+          "top",
+          "right"
+         ]
+        }
+       ]
+      },
+      {
+       "id": "HWgFWUpdatePanel",
+       "kind": "panel",
+       "x": 59,
+       "y": 80,
+       "w": 409,
+       "h": 233,
+       "visible": false,
+       "anchors": [
+        "right",
+        "bottom"
+       ],
+       "sunken": true,
+       "children": [
+        {
+         "id": "Label3",
+         "kind": "label",
+         "x": 16,
+         "y": 112,
+         "w": 58,
+         "h": 13,
+         "text": "Sending file:"
+        },
+        {
+         "id": "HWgFWUpdateFileNameLabel",
+         "kind": "label",
+         "x": 16,
+         "y": 128,
+         "w": 45,
+         "h": 13,
+         "text": "File name"
+        },
+        {
+         "id": "HWgFWUpdateBytesLabel",
+         "kind": "label",
+         "x": 16,
+         "y": 152,
+         "w": 329,
+         "h": 13,
+         "text": "0/0",
+         "align": "center"
+        },
+        {
+         "id": "Label4",
+         "kind": "label",
+         "x": 344,
+         "y": 152,
+         "w": 48,
+         "h": 13,
+         "text": "bytes sent"
+        },
+        {
+         "id": "HWgFWUpdateProgressBar",
+         "kind": "progress",
+         "x": 16,
+         "y": 168,
+         "w": 377,
+         "h": 16
+        },
+        {
+         "id": "HWgFWUpdateMemo",
+         "kind": "memo",
+         "x": 16,
+         "y": 16,
+         "w": 377,
+         "h": 81,
+         "readonly": true
+        },
+        {
+         "id": "HWgFWUpdateTryAgainBitBtn",
+         "kind": "button",
+         "x": 184,
+         "y": 198,
+         "w": 97,
+         "h": 25,
+         "text": "Try again",
+         "enabled": false,
+         "glyph": "HWgFWUpdateTryAgainBitBtn"
+        },
+        {
+         "id": "HWgFWUpdateCancelBitBtn",
+         "kind": "button",
+         "x": 296,
+         "y": 198,
+         "w": 99,
+         "h": 25,
+         "text": "Cancel",
+         "glyph": "HWgFWUpdateCancelBitBtn"
+        }
+       ]
+      },
+      {
+       "id": "Panel2",
+       "kind": "panel",
+       "x": 123,
+       "y": 216,
+       "w": 345,
+       "h": 97,
+       "visible": false,
+       "anchors": [
+        "right",
+        "bottom"
+       ],
+       "sunken": true,
+       "children": [
+        {
+         "id": "Label2",
+         "kind": "label",
+         "x": 16,
+         "y": 16,
+         "w": 61,
+         "h": 13,
+         "text": "Sending file :"
+        },
+        {
+         "id": "Label31",
+         "kind": "label",
+         "x": 16,
+         "y": 32,
+         "w": 45,
+         "h": 13,
+         "text": "File name"
+        },
+        {
+         "id": "Label32",
+         "kind": "label",
+         "x": 280,
+         "y": 48,
+         "w": 48,
+         "h": 13,
+         "text": "bytes sent"
+        },
+        {
+         "id": "Label30",
+         "kind": "label",
+         "x": 16,
+         "y": 48,
+         "w": 265,
+         "h": 13,
+         "text": "0/0",
+         "align": "center"
+        },
+        {
+         "id": "ProgressBar1",
+         "kind": "progress",
+         "x": 16,
+         "y": 64,
+         "w": 313,
+         "h": 17
+        }
+       ]
+      },
+      {
+       "id": "SerialModemLinesGroupBox",
+       "kind": "group",
+       "x": 0,
+       "y": 328,
+       "w": 478,
+       "h": 41,
+       "text": " Modem lines ",
+       "anchors": [
+        "left",
+        "right",
+        "bottom"
+       ],
+       "children": [
+        {
+         "id": "Label25",
+         "kind": "label",
+         "x": 226,
+         "y": 17,
+         "w": 11,
+         "h": 13,
+         "text": "RI",
+         "hint": "RI - In - Ring Indicator [DB9M=pin9, DB25M=pin22]",
+         "anchors": [
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "RIoff",
+         "kind": "image",
+         "x": 205,
+         "y": 16,
+         "w": 16,
+         "h": 17,
+         "hint": "Switched OFF = Log.0 = -3..-15V",
+         "glyph": "RIoff",
+         "anchors": [
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "RIon",
+         "kind": "image",
+         "x": 205,
+         "y": 16,
+         "w": 16,
+         "h": 17,
+         "hint": "Switched ON = Log.1 = +3..+15V",
+         "visible": false,
+         "glyph": "RIon",
+         "anchors": [
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "Label26",
+         "kind": "label",
+         "x": 171,
+         "y": 17,
+         "w": 15,
+         "h": 13,
+         "text": "CD",
+         "hint": "CD - In - Carrier Detect [DB9M=pin1, DB25M=pin8]",
+         "anchors": [
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "RLSDoff",
+         "kind": "image",
+         "x": 151,
+         "y": 16,
+         "w": 16,
+         "h": 17,
+         "hint": "Switched OFF = Log.0 = -3..-15V",
+         "glyph": "RLSDoff",
+         "anchors": [
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "RLSDon",
+         "kind": "image",
+         "x": 151,
+         "y": 16,
+         "w": 16,
+         "h": 17,
+         "hint": "Switched ON = Log.1 = +3..+15V",
+         "visible": false,
+         "glyph": "RLSDon",
+         "anchors": [
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "Label21",
+         "kind": "label",
+         "x": 333,
+         "y": 17,
+         "w": 21,
+         "h": 13,
+         "text": "CTS",
+         "hint": "CTS - In - Clear to Send [DB9M=pin8, DB25M=pin5]",
+         "anchors": [
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "CTSoff",
+         "kind": "image",
+         "x": 312,
+         "y": 16,
+         "w": 16,
+         "h": 17,
+         "hint": "Switched OFF = Log.0 = -3..-15V",
+         "glyph": "CTSoff",
+         "anchors": [
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "CTSon",
+         "kind": "image",
+         "x": 312,
+         "y": 16,
+         "w": 16,
+         "h": 17,
+         "hint": "Switched ON = Log.1 = +3..+15V",
+         "visible": false,
+         "glyph": "CTSon",
+         "anchors": [
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "DSRoff",
+         "kind": "image",
+         "x": 258,
+         "y": 16,
+         "w": 16,
+         "h": 17,
+         "hint": "Switched OFF = Log.0 = -3..-15V",
+         "glyph": "DSRoff",
+         "anchors": [
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "Label24",
+         "kind": "label",
+         "x": 279,
+         "y": 17,
+         "w": 23,
+         "h": 13,
+         "text": "DSR",
+         "hint": "DSR - In - Data Set Ready [DB9M=pin6, DB25M=pin6]",
+         "anchors": [
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "DSRon",
+         "kind": "image",
+         "x": 258,
+         "y": 16,
+         "w": 16,
+         "h": 17,
+         "hint": "Switched ON = Log.1 = +3..+15V",
+         "visible": false,
+         "glyph": "DSRon",
+         "anchors": [
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "RTSCheck",
+         "kind": "check",
+         "x": 425,
+         "y": 16,
+         "w": 41,
+         "h": 17,
+         "text": "RTS",
+         "hint": "RTS - Out - Request to Send [DB9M=pin7, DB25M=pin4], SET = +3..+15V",
+         "enabled": false,
+         "anchors": [
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "DTRCheck",
+         "kind": "check",
+         "x": 373,
+         "y": 16,
+         "w": 41,
+         "h": 17,
+         "text": "DTR",
+         "hint": "DTR - Out - Data Terminal Ready [DB9M=pin4, DB25M=pin20], SET = +3..+15V",
+         "enabled": false,
+         "anchors": [
+          "top",
+          "right"
+         ]
+        }
+       ]
+      },
+      {
+       "id": "LogFilePanel",
+       "kind": "panel",
+       "x": 328,
+       "y": 23,
+       "w": 135,
+       "h": 26,
+       "visible": false,
+       "sunken": true,
+       "children": [
+        {
+         "id": "Label22",
+         "kind": "label",
+         "x": 47,
+         "y": 6,
+         "w": 34,
+         "h": 13,
+         "text": "0 bytes"
+        },
+        {
+         "id": "Label23",
+         "kind": "label",
+         "x": 8,
+         "y": 6,
+         "w": 34,
+         "h": 13,
+         "text": "Logfile:"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "TabSheet3",
+     "kind": "page",
+     "x": 4,
+     "y": 24,
+     "w": 613,
+     "h": 486,
+     "text": "TCP Client",
+     "children": [
+      {
+       "id": "TCPClientLabel",
+       "kind": "label",
+       "x": 0,
+       "y": 0,
+       "w": 97,
+       "h": 13,
+       "text": "Received/Sent data"
+      },
+      {
+       "id": "TCPClientGroupBox",
+       "kind": "group",
+       "x": 419,
+       "y": 8,
+       "w": 193,
+       "h": 97,
+       "text": " TCP ",
+       "anchors": [
+        "top",
+        "right"
+       ],
+       "children": [
+        {
+         "id": "TCPClientIPAddressEditLabel",
+         "kind": "label",
+         "text": "Module IP",
+         "w": 48,
+         "h": 13,
+         "x": 8,
+         "y": 17
+        },
+        {
+         "id": "TCPClientIPAddressEdit",
+         "kind": "edit",
+         "x": 8,
+         "y": 33,
+         "w": 113,
+         "h": 21,
+         "text": "192.168.1.60"
+        },
+        {
+         "id": "TCPClientConnectDisconnectBitBtn",
+         "kind": "button",
+         "x": 100,
+         "y": 64,
+         "w": 85,
+         "h": 25,
+         "text": "&Connect",
+         "hint": "Connect/disconnect to module",
+         "glyph": "TCPClientConnectDisconnectBitBtn"
+        },
+        {
+         "id": "TCPClientPortEditLabel",
+         "kind": "label",
+         "text": "Port",
+         "w": 19,
+         "h": 13,
+         "x": 128,
+         "y": 16
+        },
+        {
+         "id": "TCPClientPortEdit",
+         "kind": "edit",
+         "x": 128,
+         "y": 32,
+         "w": 57,
+         "h": 21,
+         "text": "23"
+        },
+        {
+         "id": "TCPClientPingButton",
+         "kind": "button",
+         "x": 8,
+         "y": 64,
+         "w": 85,
+         "h": 25,
+         "text": "Ping",
+         "hint": "Send ICMP ECHO packet to module."
+        }
+       ]
+      },
+      {
+       "id": "TCPClientRichEdit",
+       "kind": "memo",
+       "x": 0,
+       "y": 13,
+       "w": 413,
+       "h": 356,
+       "anchors": [
+        "left",
+        "top",
+        "right",
+        "bottom"
+       ]
+      },
+      {
+       "id": "TCPClientTeaGroupBox",
+       "kind": "group",
+       "x": 419,
+       "y": 110,
+       "w": 193,
+       "h": 147,
+       "text": "TEA authorization",
+       "anchors": [
+        "top",
+        "right"
+       ],
+       "children": [
+        {
+         "id": "TCPClientKeyGroupBox",
+         "kind": "group",
+         "x": 8,
+         "y": 16,
+         "w": 177,
+         "h": 73,
+         "text": "TEA key",
+         "children": [
+          {
+           "id": "TCPClientKeyEdit1Label",
+           "kind": "label",
+           "text": "1:",
+           "w": 9,
+           "h": 13,
+           "x": 12,
+           "y": 20
+          },
+          {
+           "id": "TCPClientKeyEdit1",
+           "kind": "edit",
+           "x": 24,
+           "y": 16,
+           "w": 65,
+           "h": 21,
+           "text": "01020304",
+           "maxlen": 8
+          },
+          {
+           "id": "TCPClientKeyEdit2Label",
+           "kind": "label",
+           "text": "2:",
+           "w": 9,
+           "h": 13,
+           "x": 12,
+           "y": 44
+          },
+          {
+           "id": "TCPClientKeyEdit2",
+           "kind": "edit",
+           "x": 24,
+           "y": 40,
+           "w": 65,
+           "h": 21,
+           "text": "05060708"
+          },
+          {
+           "id": "TCPClientKeyEdit3Label",
+           "kind": "label",
+           "text": "3:",
+           "w": 9,
+           "h": 13,
+           "x": 92,
+           "y": 20
+          },
+          {
+           "id": "TCPClientKeyEdit3",
+           "kind": "edit",
+           "x": 104,
+           "y": 16,
+           "w": 65,
+           "h": 21,
+           "text": "090A0B0C",
+           "maxlen": 8
+          },
+          {
+           "id": "TCPClientKeyEdit4Label",
+           "kind": "label",
+           "text": "4:",
+           "w": 9,
+           "h": 13,
+           "x": 92,
+           "y": 44
+          },
+          {
+           "id": "TCPClientKeyEdit4",
+           "kind": "edit",
+           "x": 104,
+           "y": 40,
+           "w": 65,
+           "h": 21,
+           "text": "0D0E0F10",
+           "maxlen": 8
+          }
+         ]
+        },
+        {
+         "id": "TCPClientAutEditLabel",
+         "kind": "label",
+         "text": "Authorization code",
+         "w": 88,
+         "h": 13,
+         "x": 8,
+         "y": 96
+        },
+        {
+         "id": "TCPClientAutEdit",
+         "kind": "edit",
+         "x": 8,
+         "y": 112,
+         "w": 145,
+         "h": 21,
+         "hint": "If is empty authorization rutine will use last 12 bytes from recieved buffer",
+         "enabled": false
+        },
+        {
+         "id": "TCPClientTEAStartBitBtn",
+         "kind": "button",
+         "x": 160,
+         "y": 110,
+         "w": 27,
+         "h": 25,
+         "hint": "Generate and send authorization code. If is valid connecting to the server will be finished.",
+         "enabled": false,
+         "glyph": "TCPClientTEAStartBitBtn"
+        }
+       ]
+      },
+      {
+       "id": "TCPClientSendGroupBox",
+       "kind": "group",
+       "x": 0,
+       "y": 373,
+       "w": 476,
+       "h": 111,
+       "text": " Send ",
+       "anchors": [
+        "left",
+        "right",
+        "bottom"
+       ],
+       "children": [
+        {
+         "id": "TCPClientSendEdit1",
+         "kind": "edit",
+         "x": 8,
+         "y": 18,
+         "w": 356,
+         "h": 21,
+         "hint": "Macro 1, use",
+         "maxlen": 1024,
+         "anchors": [
+          "left",
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "TCPClientSendEdit2",
+         "kind": "edit",
+         "x": 8,
+         "y": 50,
+         "w": 356,
+         "h": 21,
+         "maxlen": 1024,
+         "anchors": [
+          "left",
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "TCPClientSendEdit3",
+         "kind": "edit",
+         "x": 8,
+         "y": 82,
+         "w": 356,
+         "h": 21,
+         "maxlen": 1024,
+         "anchors": [
+          "left",
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "TCPClientSendCheckBox1",
+         "kind": "check",
+         "x": 371,
+         "y": 20,
+         "w": 49,
+         "h": 17,
+         "text": "HEX",
+         "hint": "If checked then data is sent in hexadecimal format.",
+         "anchors": [
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "TCPClientSendCheckBox2",
+         "kind": "check",
+         "x": 371,
+         "y": 52,
+         "w": 49,
+         "h": 17,
+         "text": "HEX",
+         "hint": "If checked then data is sent in hexadecimal format.",
+         "anchors": [
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "TCPClientSendCheckBox3",
+         "kind": "check",
+         "x": 371,
+         "y": 84,
+         "w": 49,
+         "h": 17,
+         "text": "HEX",
+         "hint": "If checked then data is sent in hexadecimal format.",
+         "anchors": [
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "TCPClientSendButton1",
+         "kind": "button",
+         "x": 415,
+         "y": 16,
+         "w": 51,
+         "h": 25,
+         "text": "Send",
+         "hint": "Send macro (Press F1 to send this macro)",
+         "enabled": false,
+         "anchors": [
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "TCPClientSendButton2",
+         "kind": "button",
+         "x": 415,
+         "y": 48,
+         "w": 51,
+         "h": 25,
+         "text": "Send",
+         "hint": "Send macro (Press F2 to send this macro)",
+         "enabled": false,
+         "anchors": [
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "TCPClientSendButton3",
+         "kind": "button",
+         "x": 415,
+         "y": 80,
+         "w": 51,
+         "h": 25,
+         "text": "Send",
+         "hint": "Send macro (Press F3 to send this macro)",
+         "enabled": false,
+         "anchors": [
+          "top",
+          "right"
+         ]
+        }
+       ]
+      },
+      {
+       "id": "Panel3",
+       "kind": "panel",
+       "x": 54,
+       "y": 245,
+       "w": 345,
+       "h": 116,
+       "visible": false,
+       "sunken": true,
+       "children": [
+        {
+         "id": "Button2",
+         "kind": "button",
+         "x": 261,
+         "y": 83,
+         "w": 75,
+         "h": 25,
+         "text": "&Close"
+        },
+        {
+         "id": "GroupBox1",
+         "kind": "group",
+         "x": 9,
+         "y": 11,
+         "w": 160,
+         "h": 65,
+         "text": " Received successfull ",
+         "children": [
+          {
+           "id": "Label16",
+           "kind": "label",
+           "x": 16,
+           "y": 40,
+           "w": 45,
+           "h": 13,
+           "text": "Patterns :"
+          },
+          {
+           "id": "Label14",
+           "kind": "label",
+           "x": 79,
+           "y": 40,
+           "w": 6,
+           "h": 13,
+           "text": "0"
+          },
+          {
+           "id": "Label18",
+           "kind": "label",
+           "x": 16,
+           "y": 20,
+           "w": 58,
+           "h": 13,
+           "text": "Total bytes :"
+          },
+          {
+           "id": "Label5",
+           "kind": "label",
+           "x": 79,
+           "y": 20,
+           "w": 6,
+           "h": 13,
+           "text": "0"
+          }
+         ]
+        },
+        {
+         "id": "GroupBox2",
+         "kind": "group",
+         "x": 177,
+         "y": 11,
+         "w": 160,
+         "h": 65,
+         "text": " Errors ",
+         "children": [
+          {
+           "id": "Label20",
+           "kind": "label",
+           "x": 16,
+           "y": 20,
+           "w": 81,
+           "h": 13,
+           "text": "Search patterns :"
+          },
+          {
+           "id": "Label19",
+           "kind": "label",
+           "x": 102,
+           "y": 20,
+           "w": 6,
+           "h": 13,
+           "text": "0"
+          },
+          {
+           "id": "Label17",
+           "kind": "label",
+           "x": 16,
+           "y": 40,
+           "w": 59,
+           "h": 13,
+           "text": "Failed CRC :"
+          },
+          {
+           "id": "Label15",
+           "kind": "label",
+           "x": 102,
+           "y": 40,
+           "w": 6,
+           "h": 13,
+           "text": "0"
+          }
+         ]
+        },
+        {
+         "id": "PatternProgressBar",
+         "kind": "progress",
+         "x": 9,
+         "y": 88,
+         "w": 240,
+         "h": 16
+        }
+       ]
+      },
+      {
+       "id": "TCPSendFilePanel",
+       "kind": "panel",
+       "x": 59,
+       "y": 264,
+       "w": 345,
+       "h": 97,
+       "visible": false,
+       "anchors": [
+        "right",
+        "bottom"
+       ],
+       "sunken": true,
+       "children": [
+        {
+         "id": "TCPSendFileLabel",
+         "kind": "label",
+         "x": 16,
+         "y": 16,
+         "w": 61,
+         "h": 13,
+         "text": "Sending file :"
+        },
+        {
+         "id": "TCPSendFileNameLabel",
+         "kind": "label",
+         "x": 16,
+         "y": 32,
+         "w": 45,
+         "h": 13,
+         "text": "File name"
+        },
+        {
+         "id": "TCPSendFileBytesLabel",
+         "kind": "label",
+         "x": 280,
+         "y": 48,
+         "w": 48,
+         "h": 13,
+         "text": "bytes sent"
+        },
+        {
+         "id": "TCPSendFileCountLabel",
+         "kind": "label",
+         "x": 16,
+         "y": 48,
+         "w": 257,
+         "h": 13,
+         "text": "0/0",
+         "align": "center"
+        },
+        {
+         "id": "TCPSendFileProgressBar",
+         "kind": "progress",
+         "x": 16,
+         "y": 64,
+         "w": 313,
+         "h": 17
+        }
+       ]
+      },
+      {
+       "id": "Panel4",
+       "kind": "panel",
+       "x": 264,
+       "y": 23,
+       "w": 135,
+       "h": 26,
+       "visible": false,
+       "sunken": true,
+       "children": [
+        {
+         "id": "Label27",
+         "kind": "label",
+         "x": 47,
+         "y": 6,
+         "w": 34,
+         "h": 13,
+         "text": "0 bytes"
+        },
+        {
+         "id": "Label28",
+         "kind": "label",
+         "x": 8,
+         "y": 6,
+         "w": 34,
+         "h": 13,
+         "text": "Logfile:"
+        }
+       ]
+      },
+      {
+       "id": "GroupBox6",
+       "kind": "group",
+       "x": 419,
+       "y": 264,
+       "w": 193,
+       "h": 81,
+       "text": " PortStore test ",
+       "anchors": [
+        "right",
+        "bottom"
+       ],
+       "children": [
+        {
+         "id": "TestWithNVTCheckBox",
+         "kind": "check",
+         "x": 9,
+         "y": 20,
+         "w": 81,
+         "h": 17,
+         "text": "NVT disable"
+        },
+        {
+         "id": "ReceivedTestDataButton",
+         "kind": "button",
+         "x": 9,
+         "y": 39,
+         "w": 176,
+         "h": 25,
+         "text": "Received &test data",
+         "anchors": [
+          "right",
+          "bottom"
+         ]
+        }
+       ]
+      },
+      {
+       "id": "RedirectC2UDPCheckBox",
+       "kind": "check",
+       "x": 421,
+       "y": 352,
+       "w": 113,
+       "h": 17,
+       "text": "Redirect to UDP",
+       "anchors": [
+        "right",
+        "bottom"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "TabSheet5",
+     "kind": "page",
+     "x": 4,
+     "y": 24,
+     "w": 613,
+     "h": 486,
+     "text": "TCP Server",
+     "children": [
+      {
+       "id": "TCPServerStatusGroupBox",
+       "kind": "group",
+       "x": 419,
+       "y": 8,
+       "w": 193,
+       "h": 65,
+       "text": " Server status ",
+       "anchors": [
+        "top",
+        "right"
+       ],
+       "children": [
+        {
+         "id": "TCPServerPortEditLabel",
+         "kind": "label",
+         "text": "Port",
+         "w": 19,
+         "h": 13,
+         "x": 8,
+         "y": 18
+        },
+        {
+         "id": "TCPServerPortEdit",
+         "kind": "edit",
+         "x": 8,
+         "y": 34,
+         "w": 65,
+         "h": 21,
+         "text": "23"
+        },
+        {
+         "id": "TCPServerListenCloseBitBtn",
+         "kind": "button",
+         "x": 100,
+         "y": 31,
+         "w": 85,
+         "h": 25,
+         "text": "&Listen",
+         "hint": "Allows a server to listen for a client connection."
+        }
+       ]
+      },
+      {
+       "id": "TCPServerCursorDecodeGroupBox",
+       "kind": "group",
+       "x": 0,
+       "y": 426,
+       "w": 281,
+       "h": 58,
+       "text": " Cursor decode ",
+       "anchors": [
+        "left",
+        "bottom"
+       ],
+       "children": [
+        {
+         "id": "TCPServerDecodeHexEditLabel",
+         "kind": "label",
+         "text": "HEX",
+         "w": 22,
+         "h": 13,
+         "x": 16,
+         "y": 15
+        },
+        {
+         "id": "TCPServerDecodeHexEdit",
+         "kind": "edit",
+         "x": 16,
+         "y": 30,
+         "w": 41,
+         "h": 21,
+         "readonly": true
+        },
+        {
+         "id": "TCPServerDecodeDecimalEditLabel",
+         "kind": "label",
+         "text": "Decimal",
+         "w": 38,
+         "h": 13,
+         "x": 72,
+         "y": 15
+        },
+        {
+         "id": "TCPServerDecodeDecimalEdit",
+         "kind": "edit",
+         "x": 72,
+         "y": 30,
+         "w": 49,
+         "h": 21,
+         "readonly": true
+        },
+        {
+         "id": "TCPServerDecodeDecInputEditLabel",
+         "kind": "label",
+         "text": "Decoder Input",
+         "w": 68,
+         "h": 13,
+         "x": 136,
+         "y": 15
+        },
+        {
+         "id": "TCPServerDecodeDecInputEdit",
+         "kind": "edit",
+         "x": 136,
+         "y": 30,
+         "w": 129,
+         "h": 21
+        }
+       ]
+      },
+      {
+       "id": "TCPServerGroupBox",
+       "kind": "group",
+       "x": 0,
+       "y": 373,
+       "w": 476,
+       "h": 49,
+       "text": " Send ",
+       "anchors": [
+        "left",
+        "right",
+        "bottom"
+       ],
+       "children": [
+        {
+         "id": "TCPServerSendEdit",
+         "kind": "edit",
+         "x": 8,
+         "y": 16,
+         "w": 356,
+         "h": 21,
+         "maxlen": 1024,
+         "anchors": [
+          "left",
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "TCPServerSendCheckBox",
+         "kind": "check",
+         "x": 371,
+         "y": 18,
+         "w": 49,
+         "h": 17,
+         "text": "HEX",
+         "hint": "If checked then data is sent in hexadecimal format.",
+         "anchors": [
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "TCPServerSendButton",
+         "kind": "button",
+         "x": 415,
+         "y": 16,
+         "w": 51,
+         "h": 25,
+         "text": "Send",
+         "hint": "Send macro (Press F1 to send this macro)",
+         "enabled": false,
+         "anchors": [
+          "top",
+          "right"
+         ]
+        }
+       ]
+      },
+      {
+       "id": "TCPServerTeaGroupBox",
+       "kind": "group",
+       "x": 419,
+       "y": 87,
+       "w": 193,
+       "h": 114,
+       "text": " TEA authorization ",
+       "anchors": [
+        "top",
+        "right"
+       ],
+       "children": [
+        {
+         "id": "TCPServerKeyGroupBox",
+         "kind": "group",
+         "x": 8,
+         "y": 16,
+         "w": 177,
+         "h": 73,
+         "text": " TEA key ",
+         "children": [
+          {
+           "id": "TCPServerKeyEdit1Label",
+           "kind": "label",
+           "text": "1:",
+           "w": 9,
+           "h": 13,
+           "x": 12,
+           "y": 20
+          },
+          {
+           "id": "TCPServerKeyEdit1",
+           "kind": "edit",
+           "x": 24,
+           "y": 16,
+           "w": 65,
+           "h": 21,
+           "text": "01020304",
+           "maxlen": 8
+          },
+          {
+           "id": "TCPServerKeyEdit2Label",
+           "kind": "label",
+           "text": "2:",
+           "w": 9,
+           "h": 13,
+           "x": 12,
+           "y": 44
+          },
+          {
+           "id": "TCPServerKeyEdit2",
+           "kind": "edit",
+           "x": 24,
+           "y": 40,
+           "w": 65,
+           "h": 21,
+           "text": "05060708"
+          },
+          {
+           "id": "TCPServerKeyEdit3Label",
+           "kind": "label",
+           "text": "3:",
+           "w": 9,
+           "h": 13,
+           "x": 92,
+           "y": 20
+          },
+          {
+           "id": "TCPServerKeyEdit3",
+           "kind": "edit",
+           "x": 104,
+           "y": 16,
+           "w": 65,
+           "h": 21,
+           "text": "090A0B0C",
+           "maxlen": 8
+          },
+          {
+           "id": "TCPServerKeyEdit4Label",
+           "kind": "label",
+           "text": "4:",
+           "w": 9,
+           "h": 13,
+           "x": 92,
+           "y": 44
+          },
+          {
+           "id": "TCPServerKeyEdit4",
+           "kind": "edit",
+           "x": 104,
+           "y": 40,
+           "w": 65,
+           "h": 21,
+           "text": "0D0E0F10",
+           "maxlen": 8
+          }
+         ]
+        },
+        {
+         "id": "TCPServerAuthCheckBox",
+         "kind": "check",
+         "x": 8,
+         "y": 92,
+         "w": 121,
+         "h": 17,
+         "text": "Client authorization"
+        }
+       ]
+      },
+      {
+       "id": "TCPServerRichEditPanel",
+       "kind": "panel",
+       "x": 0,
+       "y": 0,
+       "w": 413,
+       "h": 369,
+       "anchors": [
+        "left",
+        "top",
+        "right",
+        "bottom"
+       ],
+       "flat": true,
+       "children": [
+        {
+         "id": "TCPServerRecievedLabel",
+         "kind": "label",
+         "x": 0,
+         "y": 0,
+         "w": 413,
+         "h": 13,
+         "text": "Received data",
+         "anchors": [
+          "left",
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "TCPServerSentLabel",
+         "kind": "label",
+         "x": 0,
+         "y": 178,
+         "w": 413,
+         "h": 13,
+         "text": "Sent data",
+         "anchors": [
+          "left",
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "TCPServerRecievedRichEdit",
+         "kind": "memo",
+         "x": 0,
+         "y": 13,
+         "w": 413,
+         "h": 160,
+         "readonly": true,
+         "anchors": [
+          "left",
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "TCPServerSentRichEdit",
+         "kind": "memo",
+         "x": 0,
+         "y": 191,
+         "w": 413,
+         "h": 178,
+         "anchors": [
+          "left",
+          "top",
+          "right",
+          "bottom"
+         ]
+        },
+        {
+         "id": "Panel5",
+         "kind": "panel",
+         "x": 264,
+         "y": 23,
+         "w": 135,
+         "h": 26,
+         "visible": false,
+         "sunken": true,
+         "children": [
+          {
+           "id": "Label29",
+           "kind": "label",
+           "x": 47,
+           "y": 6,
+           "w": 34,
+           "h": 13,
+           "text": "0 bytes"
+          },
+          {
+           "id": "Label37",
+           "kind": "label",
+           "x": 8,
+           "y": 6,
+           "w": 34,
+           "h": 13,
+           "text": "Logfile:"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "TCPServerSettingsGroupBox",
+       "kind": "group",
+       "x": 288,
+       "y": 426,
+       "w": 188,
+       "h": 58,
+       "text": " Server settings ",
+       "anchors": [
+        "left",
+        "right",
+        "bottom"
+       ],
+       "children": [
+        {
+         "id": "TCPServerEchoCheckBox",
+         "kind": "check",
+         "x": 12,
+         "y": 16,
+         "w": 81,
+         "h": 17,
+         "text": "Server echo",
+         "hint": "Recieved data are forwarded to all connected clients"
+        },
+        {
+         "id": "RedirectS2UDPCheckBox",
+         "kind": "check",
+         "x": 12,
+         "y": 35,
+         "w": 97,
+         "h": 17,
+         "text": "Redirect to UDP"
+        }
+       ]
+      },
+      {
+       "id": "TCPServerConnectionStatusGroupBox",
+       "kind": "group",
+       "x": 421,
+       "y": 208,
+       "w": 193,
+       "h": 161,
+       "text": " Client connection status ",
+       "anchors": [
+        "top",
+        "right"
+       ],
+       "children": [
+        {
+         "id": "TCPServerClientsLabel",
+         "kind": "label",
+         "x": 8,
+         "y": 140,
+         "w": 64,
+         "h": 13,
+         "text": "Clients count:"
+        },
+        {
+         "id": "TCPServerClientsCountLabel",
+         "kind": "label",
+         "x": 80,
+         "y": 140,
+         "w": 6,
+         "h": 13,
+         "text": "0"
+        },
+        {
+         "id": "TCPServerStatusRichEdit",
+         "kind": "memo",
+         "x": 8,
+         "y": 22,
+         "w": 177,
+         "h": 113,
+         "readonly": true,
+         "anchors": [
+          "top",
+          "right",
+          "bottom"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "TabSheet7",
+     "kind": "page",
+     "x": 4,
+     "y": 24,
+     "w": 613,
+     "h": 486,
+     "text": "UDP",
+     "children": [
+      {
+       "id": "UDPServerGroupBox",
+       "kind": "group",
+       "x": 419,
+       "y": 8,
+       "w": 193,
+       "h": 121,
+       "text": " UDP ",
+       "anchors": [
+        "top",
+        "right"
+       ],
+       "children": [
+        {
+         "id": "UDPServerLocalPortEditLabel",
+         "kind": "label",
+         "text": "Local port",
+         "w": 47,
+         "h": 13,
+         "x": 8,
+         "y": 64
+        },
+        {
+         "id": "UDPServerLocalPortEdit",
+         "kind": "edit",
+         "x": 8,
+         "y": 80,
+         "w": 57,
+         "h": 21,
+         "text": "4023"
+        },
+        {
+         "id": "UDPServerIPAddressEditLabel",
+         "kind": "label",
+         "text": "Module IP",
+         "w": 48,
+         "h": 13,
+         "x": 8,
+         "y": 20
+        },
+        {
+         "id": "UDPServerIPAddressEdit",
+         "kind": "edit",
+         "x": 8,
+         "y": 36,
+         "w": 113,
+         "h": 21,
+         "text": "192.168.1.60"
+        },
+        {
+         "id": "UDPServerModulePortEditLabel",
+         "kind": "label",
+         "text": "Port",
+         "w": 19,
+         "h": 13,
+         "x": 128,
+         "y": 20
+        },
+        {
+         "id": "UDPServerModulePortEdit",
+         "kind": "edit",
+         "x": 128,
+         "y": 36,
+         "w": 57,
+         "h": 21,
+         "text": "23"
+        },
+        {
+         "id": "UDPServerOpenCloseBitBtn",
+         "kind": "button",
+         "x": 96,
+         "y": 76,
+         "w": 89,
+         "h": 25,
+         "text": "Listen",
+         "hint": "Open UDP connection",
+         "glyph": "UDPServerOpenCloseBitBtn"
+        }
+       ]
+      },
+      {
+       "id": "UDPServerSendGroupBox",
+       "kind": "group",
+       "x": 0,
+       "y": 373,
+       "w": 476,
+       "h": 111,
+       "text": " Send ",
+       "anchors": [
+        "left",
+        "right",
+        "bottom"
+       ],
+       "children": [
+        {
+         "id": "UDPServerSendEdit1",
+         "kind": "edit",
+         "x": 8,
+         "y": 18,
+         "w": 356,
+         "h": 21,
+         "maxlen": 1024,
+         "anchors": [
+          "left",
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "UDPServerSendEdit2",
+         "kind": "edit",
+         "x": 8,
+         "y": 50,
+         "w": 356,
+         "h": 21,
+         "maxlen": 1024,
+         "anchors": [
+          "left",
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "UDPServerSendEdit3",
+         "kind": "edit",
+         "x": 8,
+         "y": 82,
+         "w": 356,
+         "h": 21,
+         "maxlen": 1024,
+         "anchors": [
+          "left",
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "UDPServerSendCheckBox1",
+         "kind": "check",
+         "x": 371,
+         "y": 20,
+         "w": 49,
+         "h": 17,
+         "text": "HEX",
+         "hint": "If checked then data is sent in hexadecimal format.",
+         "anchors": [
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "UDPServerSendCheckBox2",
+         "kind": "check",
+         "x": 371,
+         "y": 52,
+         "w": 49,
+         "h": 17,
+         "text": "HEX",
+         "hint": "If checked then data is sent in hexadecimal format.",
+         "anchors": [
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "UDPServerSendCheckBox3",
+         "kind": "check",
+         "x": 371,
+         "y": 84,
+         "w": 49,
+         "h": 17,
+         "text": "HEX",
+         "hint": "If checked then data is sent in hexadecimal format.",
+         "anchors": [
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "UDPServerSendButton1",
+         "kind": "button",
+         "x": 415,
+         "y": 16,
+         "w": 51,
+         "h": 25,
+         "text": "Send",
+         "hint": "Send macro (Press F1 to send this macro)",
+         "enabled": false,
+         "anchors": [
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "UDPServerSendButton2",
+         "kind": "button",
+         "x": 415,
+         "y": 48,
+         "w": 51,
+         "h": 25,
+         "text": "Send",
+         "hint": "Send macro (Press F2 to send this macro)",
+         "enabled": false,
+         "anchors": [
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "UDPServerSendButton3",
+         "kind": "button",
+         "x": 415,
+         "y": 80,
+         "w": 51,
+         "h": 25,
+         "text": "Send",
+         "hint": "Send macro (Press F3 to send this macro)",
+         "enabled": false,
+         "anchors": [
+          "top",
+          "right"
+         ]
+        }
+       ]
+      },
+      {
+       "id": "UDPServerRichEditPanel",
+       "kind": "panel",
+       "x": 0,
+       "y": 0,
+       "w": 413,
+       "h": 369,
+       "anchors": [
+        "left",
+        "top",
+        "right",
+        "bottom"
+       ],
+       "flat": true,
+       "children": [
+        {
+         "id": "UDPServerRecievedLabel",
+         "kind": "label",
+         "x": 0,
+         "y": 0,
+         "w": 413,
+         "h": 13,
+         "text": "Received data",
+         "anchors": [
+          "left",
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "UDPServerSentLabel",
+         "kind": "label",
+         "x": 0,
+         "y": 178,
+         "w": 413,
+         "h": 13,
+         "text": "Sent data",
+         "anchors": [
+          "left",
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "UDPServerRecievedRichEdit",
+         "kind": "memo",
+         "x": 0,
+         "y": 13,
+         "w": 413,
+         "h": 160,
+         "readonly": true,
+         "anchors": [
+          "left",
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "UDPServerSentRichEdit",
+         "kind": "memo",
+         "x": 0,
+         "y": 191,
+         "w": 413,
+         "h": 178,
+         "anchors": [
+          "left",
+          "top",
+          "right",
+          "bottom"
+         ]
+        },
+        {
+         "id": "Panel6",
+         "kind": "panel",
+         "x": 264,
+         "y": 23,
+         "w": 135,
+         "h": 26,
+         "visible": false,
+         "sunken": true,
+         "children": [
+          {
+           "id": "Label38",
+           "kind": "label",
+           "x": 47,
+           "y": 6,
+           "w": 34,
+           "h": 13,
+           "text": "0 bytes"
+          },
+          {
+           "id": "Label39",
+           "kind": "label",
+           "x": 8,
+           "y": 6,
+           "w": 34,
+           "h": 13,
+           "text": "Logfile:"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "UDPServerSettingsGroupBox",
+       "kind": "group",
+       "x": 419,
+       "y": 136,
+       "w": 193,
+       "h": 113,
+       "text": " Server settings ",
+       "anchors": [
+        "right",
+        "bottom"
+       ],
+       "children": [
+        {
+         "id": "UDPServerEchoCheckBox",
+         "kind": "check",
+         "x": 16,
+         "y": 24,
+         "w": 81,
+         "h": 17,
+         "text": "Server echo",
+         "hint": "Recieved data are forwarded to all connected clients"
+        },
+        {
+         "id": "TCPServerRedirectCheckBox",
+         "kind": "check",
+         "x": 16,
+         "y": 48,
+         "w": 153,
+         "h": 17,
+         "text": "Redirect to TCP Server"
+        },
+        {
+         "id": "TCPClientRedirectCheckBox",
+         "kind": "check",
+         "x": 16,
+         "y": 72,
+         "w": 145,
+         "h": 17,
+         "text": "Redirect to TCP Client"
+        }
+       ]
+      },
+      {
+       "id": "UDPBroadcastGroupBox",
+       "kind": "group",
+       "x": 419,
+       "y": 256,
+       "w": 193,
+       "h": 113,
+       "text": " UDP broadcast ",
+       "anchors": [
+        "right",
+        "bottom"
+       ],
+       "children": [
+        {
+         "id": "UDPBrodcastFileNameLabel",
+         "kind": "label",
+         "x": 8,
+         "y": 26,
+         "w": 48,
+         "h": 13,
+         "text": "File name:"
+        },
+        {
+         "id": "UDPBrodcastFileName",
+         "kind": "label",
+         "x": 8,
+         "y": 43,
+         "w": 30,
+         "h": 13,
+         "text": "No file"
+        },
+        {
+         "id": "UDPBroadcastLoadFileButton",
+         "kind": "button",
+         "x": 8,
+         "y": 72,
+         "w": 84,
+         "h": 25,
+         "text": "Load file",
+         "hint": "Select configuration file"
+        },
+        {
+         "id": "UDPBroadcastSendButton",
+         "kind": "button",
+         "x": 101,
+         "y": 72,
+         "w": 84,
+         "h": 25,
+         "text": "Send",
+         "hint": "Send UDP broadcast",
+         "enabled": false
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "TabSheet4",
+     "kind": "page",
+     "x": 4,
+     "y": 24,
+     "w": 613,
+     "h": 486,
+     "text": "Test Mode",
+     "children": [
+      {
+       "id": "TestDataGroupBox",
+       "kind": "group",
+       "x": 387,
+       "y": 248,
+       "w": 225,
+       "h": 121,
+       "text": " Data I/O pins ",
+       "anchors": [
+        "top",
+        "right"
+       ],
+       "children": [
+        {
+         "id": "Image10",
+         "kind": "image",
+         "x": 8,
+         "y": 72,
+         "w": 15,
+         "h": 17,
+         "glyph": "Image10"
+        },
+        {
+         "id": "Image11",
+         "kind": "image",
+         "x": 24,
+         "y": 72,
+         "w": 15,
+         "h": 17,
+         "glyph": "Image11"
+        },
+        {
+         "id": "Image12",
+         "kind": "image",
+         "x": 40,
+         "y": 72,
+         "w": 15,
+         "h": 17,
+         "glyph": "Image12"
+        },
+        {
+         "id": "Image13",
+         "kind": "image",
+         "x": 56,
+         "y": 72,
+         "w": 15,
+         "h": 17,
+         "glyph": "Image13"
+        },
+        {
+         "id": "Image14",
+         "kind": "image",
+         "x": 96,
+         "y": 72,
+         "w": 15,
+         "h": 17,
+         "glyph": "Image14"
+        },
+        {
+         "id": "Image15",
+         "kind": "image",
+         "x": 112,
+         "y": 72,
+         "w": 15,
+         "h": 17,
+         "glyph": "Image15"
+        },
+        {
+         "id": "Image16",
+         "kind": "image",
+         "x": 128,
+         "y": 72,
+         "w": 15,
+         "h": 17,
+         "glyph": "Image16"
+        },
+        {
+         "id": "Image17",
+         "kind": "image",
+         "x": 144,
+         "y": 72,
+         "w": 15,
+         "h": 17,
+         "glyph": "Image17"
+        },
+        {
+         "id": "Label6",
+         "kind": "label",
+         "x": 8,
+         "y": 88,
+         "w": 14,
+         "h": 13,
+         "text": "D0",
+         "enabled": false
+        },
+        {
+         "id": "Label7",
+         "kind": "label",
+         "x": 24,
+         "y": 88,
+         "w": 14,
+         "h": 13,
+         "text": "D1",
+         "enabled": false
+        },
+        {
+         "id": "Label8",
+         "kind": "label",
+         "x": 40,
+         "y": 88,
+         "w": 14,
+         "h": 13,
+         "text": "D2",
+         "enabled": false
+        },
+        {
+         "id": "Label9",
+         "kind": "label",
+         "x": 56,
+         "y": 88,
+         "w": 14,
+         "h": 13,
+         "text": "D3",
+         "enabled": false
+        },
+        {
+         "id": "Label10",
+         "kind": "label",
+         "x": 96,
+         "y": 88,
+         "w": 14,
+         "h": 13,
+         "text": "D4",
+         "enabled": false
+        },
+        {
+         "id": "Label11",
+         "kind": "label",
+         "x": 112,
+         "y": 88,
+         "w": 14,
+         "h": 13,
+         "text": "D5",
+         "enabled": false
+        },
+        {
+         "id": "Label12",
+         "kind": "label",
+         "x": 128,
+         "y": 88,
+         "w": 14,
+         "h": 13,
+         "text": "D6",
+         "enabled": false
+        },
+        {
+         "id": "Label13",
+         "kind": "label",
+         "x": 144,
+         "y": 88,
+         "w": 14,
+         "h": 13,
+         "text": "D7",
+         "enabled": false
+        },
+        {
+         "id": "Image20",
+         "kind": "image",
+         "x": 8,
+         "y": 72,
+         "w": 15,
+         "h": 17,
+         "visible": false,
+         "glyph": "Image20"
+        },
+        {
+         "id": "Image21",
+         "kind": "image",
+         "x": 24,
+         "y": 72,
+         "w": 15,
+         "h": 17,
+         "visible": false,
+         "glyph": "Image21"
+        },
+        {
+         "id": "Image22",
+         "kind": "image",
+         "x": 40,
+         "y": 72,
+         "w": 15,
+         "h": 17,
+         "visible": false,
+         "glyph": "Image22"
+        },
+        {
+         "id": "Image23",
+         "kind": "image",
+         "x": 56,
+         "y": 72,
+         "w": 15,
+         "h": 17,
+         "visible": false,
+         "glyph": "Image23"
+        },
+        {
+         "id": "Image24",
+         "kind": "image",
+         "x": 96,
+         "y": 72,
+         "w": 15,
+         "h": 17,
+         "visible": false,
+         "glyph": "Image24"
+        },
+        {
+         "id": "Image25",
+         "kind": "image",
+         "x": 112,
+         "y": 72,
+         "w": 15,
+         "h": 17,
+         "visible": false,
+         "glyph": "Image25"
+        },
+        {
+         "id": "Image26",
+         "kind": "image",
+         "x": 128,
+         "y": 72,
+         "w": 15,
+         "h": 17,
+         "visible": false,
+         "glyph": "Image26"
+        },
+        {
+         "id": "Image27",
+         "kind": "image",
+         "x": 144,
+         "y": 72,
+         "w": 15,
+         "h": 17,
+         "visible": false,
+         "glyph": "Image27"
+        },
+        {
+         "id": "Bevel1",
+         "kind": "bevel",
+         "x": 1,
+         "y": 66,
+         "w": 223,
+         "h": 2
+        },
+        {
+         "id": "WriteValueBtn",
+         "kind": "button",
+         "x": 168,
+         "y": 16,
+         "w": 49,
+         "h": 25,
+         "text": "&Write",
+         "hint": "Write input values and apply them on module. You can see command with checked \"Show I/O Commands\"",
+         "enabled": false
+        },
+        {
+         "id": "ReadValueBtn",
+         "kind": "button",
+         "x": 168,
+         "y": 76,
+         "w": 49,
+         "h": 25,
+         "text": "&Read",
+         "hint": "Read input values and show them on the virtual LEDs. You can see command with checked \"Show I/O Commands\"",
+         "enabled": false
+        },
+        {
+         "id": "DirectChBox",
+         "kind": "check",
+         "x": 8,
+         "y": 48,
+         "w": 65,
+         "h": 17,
+         "text": "Inverse",
+         "hint": "If option used, unchecked input checkbox = L (log. 0), checked H (log.1). It's recommended to use with development kits, where LED lit = L level.",
+         "enabled": false
+        },
+        {
+         "id": "DirectLEDChBox",
+         "kind": "check",
+         "x": 8,
+         "y": 101,
+         "w": 81,
+         "h": 17,
+         "text": "Inverse LED",
+         "hint": "LED lit signalize the Log L = 0 on the input pin. Check for the LED lit signalization Log H = 1.",
+         "enabled": false
+        },
+        {
+         "id": "WriteModeChBox",
+         "kind": "check",
+         "x": 128,
+         "y": 48,
+         "w": 89,
+         "h": 17,
+         "text": "Write together",
+         "hint": "If checked, use byte output access, you have to click to the \"Write\" button for set the output.",
+         "enabled": false
+        },
+        {
+         "id": "CheckBox13",
+         "kind": "check",
+         "x": 96,
+         "y": 101,
+         "w": 121,
+         "h": 17,
+         "text": "Show I/O commands",
+         "hint": "Show commands to Sent data window use for direct Data I/O pins controll.",
+         "enabled": false,
+         "checked": true,
+         "anchors": [
+          "left",
+          "bottom"
+         ]
+        },
+        {
+         "id": "CheckBox1",
+         "kind": "check",
+         "x": 8,
+         "y": 16,
+         "w": 33,
+         "h": 17,
+         "text": "D0"
+        },
+        {
+         "id": "CheckBox2",
+         "kind": "check",
+         "x": 48,
+         "y": 16,
+         "w": 33,
+         "h": 17,
+         "text": "D1"
+        },
+        {
+         "id": "CheckBox3",
+         "kind": "check",
+         "x": 88,
+         "y": 16,
+         "w": 33,
+         "h": 17,
+         "text": "D2"
+        },
+        {
+         "id": "CheckBox4",
+         "kind": "check",
+         "x": 128,
+         "y": 16,
+         "w": 33,
+         "h": 17,
+         "text": "D3"
+        },
+        {
+         "id": "CheckBox5",
+         "kind": "check",
+         "x": 8,
+         "y": 32,
+         "w": 33,
+         "h": 17,
+         "text": "D4"
+        },
+        {
+         "id": "CheckBox6",
+         "kind": "check",
+         "x": 48,
+         "y": 32,
+         "w": 33,
+         "h": 17,
+         "text": "D5"
+        },
+        {
+         "id": "CheckBox7",
+         "kind": "check",
+         "x": 88,
+         "y": 32,
+         "w": 33,
+         "h": 17,
+         "text": "D6"
+        },
+        {
+         "id": "CheckBox8",
+         "kind": "check",
+         "x": 128,
+         "y": 32,
+         "w": 33,
+         "h": 17,
+         "text": "D7"
+        }
+       ]
+      },
+      {
+       "id": "TestTeaGroupBox",
+       "kind": "group",
+       "x": 387,
+       "y": 108,
+       "w": 225,
+       "h": 137,
+       "text": " TEA authorization ",
+       "anchors": [
+        "top",
+        "right"
+       ],
+       "children": [
+        {
+         "id": "TestTEAStartSpeedButton",
+         "kind": "button",
+         "x": 192,
+         "y": 104,
+         "w": 23,
+         "h": 22,
+         "hint": "Generate and send authorization code. If is valid connecting to the server will be finished.",
+         "enabled": false,
+         "glyph": "TestTEAStartSpeedButton"
+        },
+        {
+         "id": "TestKeyGroupBox",
+         "kind": "group",
+         "x": 8,
+         "y": 16,
+         "w": 209,
+         "h": 69,
+         "text": " TEA key ",
+         "children": [
+          {
+           "id": "TestKeyEdit1Label",
+           "kind": "label",
+           "text": "1:",
+           "w": 9,
+           "h": 13,
+           "x": 12,
+           "y": 20
+          },
+          {
+           "id": "TestKeyEdit1",
+           "kind": "edit",
+           "x": 24,
+           "y": 16,
+           "w": 73,
+           "h": 21,
+           "text": "01020304",
+           "maxlen": 8
+          },
+          {
+           "id": "TestKeyEdit2Label",
+           "kind": "label",
+           "text": "2:",
+           "w": 9,
+           "h": 13,
+           "x": 12,
+           "y": 44
+          },
+          {
+           "id": "TestKeyEdit2",
+           "kind": "edit",
+           "x": 24,
+           "y": 40,
+           "w": 73,
+           "h": 21,
+           "text": "05060708"
+          },
+          {
+           "id": "TestKeyEdit3Label",
+           "kind": "label",
+           "text": "3:",
+           "w": 9,
+           "h": 13,
+           "x": 116,
+           "y": 20
+          },
+          {
+           "id": "TestKeyEdit3",
+           "kind": "edit",
+           "x": 128,
+           "y": 16,
+           "w": 73,
+           "h": 21,
+           "text": "090A0B0C",
+           "maxlen": 8
+          },
+          {
+           "id": "TestKeyEdit4Label",
+           "kind": "label",
+           "text": "4:",
+           "w": 9,
+           "h": 13,
+           "x": 116,
+           "y": 44
+          },
+          {
+           "id": "TestKeyEdit4",
+           "kind": "edit",
+           "x": 128,
+           "y": 40,
+           "w": 73,
+           "h": 21,
+           "text": "0D0E0F10",
+           "maxlen": 8
+          }
+         ]
+        },
+        {
+         "id": "TestAutEditLabel",
+         "kind": "label",
+         "text": "Authorization code",
+         "w": 88,
+         "h": 13,
+         "x": 8,
+         "y": 88
+        },
+        {
+         "id": "TestAutEdit",
+         "kind": "edit",
+         "x": 8,
+         "y": 104,
+         "w": 177,
+         "h": 21,
+         "hint": "If is empty authorization rutine will use last 12 bytes from recieved buffer",
+         "enabled": false
+        }
+       ]
+      },
+      {
+       "id": "TCPGroupBox",
+       "kind": "group",
+       "x": 387,
+       "y": 8,
+       "w": 225,
+       "h": 97,
+       "text": " TCP ",
+       "anchors": [
+        "top",
+        "right"
+       ],
+       "children": [
+        {
+         "id": "TestIPAddressEditLabel",
+         "kind": "label",
+         "text": "Module IP",
+         "w": 48,
+         "h": 13,
+         "x": 8,
+         "y": 16
+        },
+        {
+         "id": "TestIPAddressEdit",
+         "kind": "edit",
+         "x": 8,
+         "y": 32,
+         "w": 137,
+         "h": 21,
+         "text": "192.168.1.60"
+        },
+        {
+         "id": "TestPortEditLabel",
+         "kind": "label",
+         "text": "Port",
+         "w": 19,
+         "h": 13,
+         "x": 152,
+         "y": 16
+        },
+        {
+         "id": "TestPortEdit",
+         "kind": "edit",
+         "x": 152,
+         "y": 32,
+         "w": 65,
+         "h": 21,
+         "text": "23"
+        },
+        {
+         "id": "TestConnectDisconnectBitBtn",
+         "kind": "button",
+         "x": 128,
+         "y": 64,
+         "w": 89,
+         "h": 25,
+         "text": "Connect",
+         "hint": "Connect to module",
+         "glyph": "TestConnectDisconnectBitBtn"
+        },
+        {
+         "id": "TestKeepConCheckBox",
+         "kind": "check",
+         "x": 8,
+         "y": 72,
+         "w": 113,
+         "h": 17,
+         "text": "Keep Connection"
+        }
+       ]
+      },
+      {
+       "id": "TestSendGroupBox",
+       "kind": "group",
+       "x": 0,
+       "y": 373,
+       "w": 476,
+       "h": 111,
+       "text": " Send ",
+       "anchors": [
+        "left",
+        "right",
+        "bottom"
+       ],
+       "children": [
+        {
+         "id": "TestSendEdit1",
+         "kind": "edit",
+         "x": 8,
+         "y": 18,
+         "w": 356,
+         "h": 21,
+         "maxlen": 1024,
+         "anchors": [
+          "left",
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "TestSendEdit2",
+         "kind": "edit",
+         "x": 8,
+         "y": 50,
+         "w": 356,
+         "h": 21,
+         "maxlen": 1024,
+         "anchors": [
+          "left",
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "TestSendEdit3",
+         "kind": "edit",
+         "x": 8,
+         "y": 82,
+         "w": 356,
+         "h": 21,
+         "maxlen": 1024,
+         "anchors": [
+          "left",
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "TestSendCheckBox1",
+         "kind": "check",
+         "x": 371,
+         "y": 20,
+         "w": 49,
+         "h": 17,
+         "text": "HEX",
+         "hint": "If checked then data is sent in hexadecimal format.",
+         "anchors": [
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "TestSendCheckBox2",
+         "kind": "check",
+         "x": 371,
+         "y": 52,
+         "w": 49,
+         "h": 17,
+         "text": "HEX",
+         "hint": "If checked then data is sent in hexadecimal format.",
+         "anchors": [
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "TestSendCheckBox3",
+         "kind": "check",
+         "x": 371,
+         "y": 84,
+         "w": 49,
+         "h": 17,
+         "text": "HEX",
+         "hint": "If checked then data is sent in hexadecimal format.",
+         "anchors": [
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "TestSendButton1",
+         "kind": "button",
+         "x": 415,
+         "y": 16,
+         "w": 51,
+         "h": 25,
+         "text": "Send",
+         "hint": "Send macro (Press F1 to send this macro)",
+         "enabled": false,
+         "anchors": [
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "TestSendButton2",
+         "kind": "button",
+         "x": 415,
+         "y": 48,
+         "w": 51,
+         "h": 25,
+         "text": "Send",
+         "hint": "Send macro (Press F2 to send this macro)",
+         "enabled": false,
+         "anchors": [
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "TestSendButton3",
+         "kind": "button",
+         "x": 415,
+         "y": 80,
+         "w": 51,
+         "h": 25,
+         "text": "Send",
+         "hint": "Send macro (Press F3 to send this macro)",
+         "enabled": false,
+         "anchors": [
+          "top",
+          "right"
+         ]
+        }
+       ]
+      },
+      {
+       "id": "TestRichEditPanel",
+       "kind": "panel",
+       "x": 0,
+       "y": 0,
+       "w": 381,
+       "h": 369,
+       "anchors": [
+        "left",
+        "top",
+        "right",
+        "bottom"
+       ],
+       "flat": true,
+       "children": [
+        {
+         "id": "TestSentLabel",
+         "kind": "label",
+         "x": 0,
+         "y": 182,
+         "w": 381,
+         "h": 13,
+         "text": "Sent data",
+         "anchors": [
+          "left",
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "TestRecievedLabel",
+         "kind": "label",
+         "x": 0,
+         "y": 0,
+         "w": 381,
+         "h": 13,
+         "text": "Received data",
+         "anchors": [
+          "left",
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "TestSentRichEdit",
+         "kind": "memo",
+         "x": 0,
+         "y": 195,
+         "w": 381,
+         "h": 174,
+         "anchors": [
+          "left",
+          "top",
+          "right",
+          "bottom"
+         ]
+        },
+        {
+         "id": "TestRecievedRichEdit",
+         "kind": "memo",
+         "x": 0,
+         "y": 13,
+         "w": 381,
+         "h": 164,
+         "readonly": true,
+         "anchors": [
+          "left",
+          "top",
+          "right"
+         ]
+        },
+        {
+         "id": "Panel7",
+         "kind": "panel",
+         "x": 233,
+         "y": 23,
+         "w": 135,
+         "h": 26,
+         "visible": false,
+         "sunken": true,
+         "children": [
+          {
+           "id": "Label40",
+           "kind": "label",
+           "x": 47,
+           "y": 6,
+           "w": 34,
+           "h": 13,
+           "text": "0 bytes"
+          },
+          {
+           "id": "Label41",
+           "kind": "label",
+           "x": 8,
+           "y": 6,
+           "w": 34,
+           "h": 13,
+           "text": "Logfile:"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "TabSheet6",
+     "kind": "page",
+     "x": 4,
+     "y": 24,
+     "w": 613,
+     "h": 486,
+     "text": "About",
+     "children": [
+      {
+       "id": "RichEdit8",
+       "kind": "memo",
+       "x": 0,
+       "y": 8,
+       "w": 614,
+       "h": 366,
+       "readonly": true,
+       "anchors": [
+        "left",
+        "top",
+        "right",
+        "bottom"
+       ]
+      },
+      {
+       "id": "LicenseButton",
+       "kind": "button",
+       "x": 2,
+       "y": 443,
+       "w": 89,
+       "h": 25,
+       "text": "Show &License",
+       "anchors": [
+        "left",
+        "bottom"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "Panel1",
+   "kind": "panel",
+   "x": 489,
+   "y": 402,
+   "w": 126,
+   "h": 106,
+   "anchors": [
+    "right",
+    "bottom"
+   ],
+   "children": [
+    {
+     "id": "Image2",
+     "kind": "image",
+     "x": 3,
+     "y": 6,
+     "w": 118,
+     "h": 95
+    },
+    {
+     "id": "VersionLabel",
+     "kind": "label",
+     "x": 35,
+     "y": 84,
+     "w": 43,
+     "h": 13,
+     "text": "Version"
+    },
+    {
+     "id": "VersionNumber",
+     "kind": "label",
+     "x": 84,
+     "y": 84,
+     "w": 30,
+     "h": 13,
+     "text": "3.2.8"
+    }
+   ]
+  }
+ ]
+}
