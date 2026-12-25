@@ -75,6 +75,10 @@ pub struct Form {
     /// false khi có hộp thoại đang mở: vẫn vẽ bình thường nhưng không nhận thao tác.
     live: bool,
     pub memo_font: egui::FontId,
+    /// Font chữ của mọi control.
+    pub font: egui::FontId,
+    /// Màu nền form.
+    pub bg: Color32,
     open_combo: Option<String>,
     prefix: String,
 }
@@ -114,10 +118,12 @@ fn remove(c: &mut Ctl, id: &str) {
 
 impl Form {
     pub fn new(json: &str, skin: Skin, icons: &str) -> Self {
-        let root: Ctl = serde_json::from_str(json).expect("layout JSON hỏng");
+        Self::from_ctl(serde_json::from_str(json).expect("layout JSON hỏng"), skin, icons)
+    }
+    pub fn from_ctl(root: Ctl, skin: Skin, icons: &str) -> Self {
         let mut st = HashMap::new();
         collect(&root, &mut st);
-        Form { prefix: format!("{icons}/{}", root.id), root, skin, icons: icons.into(), st, rects: HashMap::new(), focus_memo: None, live: true, page_colors: HashMap::new(), memo_font: skin::mono(13.0), open_combo: None }
+        Form { prefix: format!("{icons}/{}", root.id), root, skin, icons: icons.into(), st, rects: HashMap::new(), focus_memo: None, live: true, page_colors: HashMap::new(), memo_font: skin::mono(13.0), font: skin::ui_font(), bg: skin::FACE, open_combo: None }
     }
 
     pub fn size(&self) -> egui::Vec2 {
@@ -223,9 +229,9 @@ impl Form {
         self.focus_memo = None;
         self.live = live;
         let root = std::mem::take(&mut self.root);
-        ui.painter().rect_filled(rect, 0.0, skin::FACE);
+        ui.painter().rect_filled(rect, 0.0, self.bg);
         let (dw, dh) = (rect.width() - root.w, rect.height() - root.h);
-        self.children(ui, &root, rect.min, dw, dh, true, skin::FACE, &mut ev);
+        self.children(ui, &root, rect.min, dw, dh, true, self.bg, &mut ev);
         self.root = root;
         self.combo_popup(ui, &mut ev);
         ev
@@ -270,14 +276,14 @@ impl Form {
         }
     }
 
-    fn wid(&self, id: &str) -> Id {
+    pub fn wid(&self, id: &str) -> Id {
         Id::unique((&self.prefix, id))
     }
 
     #[allow(clippy::too_many_arguments)]
     fn one(&mut self, ui: &mut Ui, c: &Ctl, parent: &Ctl, idx: usize, r: Rect, on: bool, bg: Color32, ev: &mut Vec<Ev>) {
         let sk = self.skin;
-        let font = skin::ui_font();
+        let font = self.font.clone();
         let id = self.wid(&c.id);
         let st = self.st[&c.id].clone();
         let col = st.color.unwrap_or(if on { skin::TEXT } else { skin::GRAY });
@@ -370,7 +376,7 @@ impl Form {
                     .text_color(col)
                     .frame(egui::Frame::NONE)
                     .margin(egui::Margin { left: 3, right: 3, top: ((inner.height() - 11.0) / 2.0).max(0.0) as i8, bottom: 0 })
-                    .desired_width(inner.width())
+                    .desired_width(inner.width() - 6.0)
                     .char_limit(c.maxlen.unwrap_or(usize::MAX))
                     .align(if c.align == "center" { Align2::CENTER_TOP } else { Align2::LEFT_TOP })
                     .interactive(on && live);
@@ -394,7 +400,7 @@ impl Form {
                     let inner = Rect::from_min_max(r.min + vec2(2.0, 2.0), pos2(r.right() - 20.0, r.bottom() - 2.0));
                     let mut t = st.text.clone();
                     let mut child = ui.new_child(UiBuilder::new().max_rect(inner));
-                    let te = TextEdit::singleline(&mut t).id(id.with("e")).font(font).frame(egui::Frame::NONE).margin(egui::Margin::symmetric(3, 3)).desired_width(inner.width());
+                    let te = TextEdit::singleline(&mut t).id(id.with("e")).font(font).frame(egui::Frame::NONE).margin(egui::Margin::symmetric(3, 3)).desired_width(inner.width() - 6.0);
                     let e = child.put(inner.translate(vec2(0.0, 2.0)), te);
                     if t != st.text {
                         self.s(&c.id).text = t;
@@ -412,7 +418,7 @@ impl Form {
                 }
             }
             "memo" | "list" => {
-                let inner = sk.field(&p, r, Look::default(), Color32::WHITE);
+                let inner = sk.field(&p, r, Look::default(), if c.readonly { skin::FACE } else { Color32::WHITE });
                 if c.kind == "list" {
                     self.list(ui, c, inner, on && live, ev);
                 } else {
@@ -467,7 +473,7 @@ impl Form {
             }
         }
         for (i, t) in st.items.iter().enumerate() {
-            let g = p.layout_no_wrap(skin::plain(t), skin::ui_font(), skin::TEXT);
+            let g = p.layout_no_wrap(skin::plain(t), self.font.clone(), skin::TEXT);
             let cur = st.sel == Some(i);
             let mut b = Rect::from_min_size(pos2(x, r.top() + 2.0), vec2(if sk == Skin::Classic { (g.size().x + 12.0).max(50.0) } else { g.size().x + 14.0 }, 19.0)).round();
             x = b.right();
@@ -496,7 +502,7 @@ impl Form {
                 if cur {
                     ui.painter().rect_filled(r, 0.0, skin::SELECT);
                 }
-                skin::text(ui.painter(), pos2(r.left() + 3.0, r.center().y), Align2::LEFT_CENTER, t, skin::ui_font(), if cur { Color32::WHITE } else { skin::TEXT });
+                skin::text(ui.painter(), pos2(r.left() + 3.0, r.center().y), Align2::LEFT_CENTER, t, self.font.clone(), if cur { Color32::WHITE } else { skin::TEXT });
                 if on && q.clicked() {
                     self.s(&c.id).sel = Some(i);
                     ev.push(Ev::Change(c.id.clone()));
@@ -525,7 +531,8 @@ impl Form {
         let mut lab = None;
         sa.auto_shrink(false).stick_to_bottom(true).show(&mut child, |ui| {
             ui.add_space(2.0);
-            lab = Some(ui.add(egui::Label::new(job).selectable(true).extend()));
+            let l = egui::Label::new(job).selectable(true);
+            lab = Some(ui.add(if wrap { l.wrap() } else { l.extend() }));
         });
         let ctx_click = bg.secondary_clicked() || lab.as_ref().is_some_and(|l| l.secondary_clicked());
         if ctx_click {
@@ -564,7 +571,7 @@ impl Form {
                     if hot {
                         ui.painter().rect_filled(rr, 0.0, skin::SELECT);
                     }
-                    skin::text(ui.painter(), pos2(rr.left() + 3.0, rr.center().y), Align2::LEFT_CENTER, t, skin::ui_font(), if hot { Color32::WHITE } else { skin::TEXT });
+                    skin::text(ui.painter(), pos2(rr.left() + 3.0, rr.center().y), Align2::LEFT_CENTER, t, self.font.clone(), if hot { Color32::WHITE } else { skin::TEXT });
                     if q.clicked() {
                         pick = Some(i);
                     }

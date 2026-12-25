@@ -76,7 +76,7 @@ pub fn export(path: &Path) -> Result<Index> {
     let mut out = Index::default();
     let mut s = c.prepare(
         "select m.id,m.name,s.seriesName,f.familyName,u.name,m.description,m.keyParameter,m.memInfo,m.micro from mcu m
-         join mcuseries s on s.id=m.seriesId join mcufamily f on f.id=s.familyId join mcumanufacturer u on u.id=f.manufacturerId order by u.name,s.seriesName,m.name",
+         join mcuseries s on s.id=m.seriesId join mcufamily f on f.id=s.familyId join mcumanufacturer u on u.id=f.manufacturerId order by u.name,f.id,m.id",
     )?;
     out.mcus = s
         .query_map([], |r| {

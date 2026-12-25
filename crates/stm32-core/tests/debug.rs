@@ -54,6 +54,26 @@ fn stop_in_nested_call_and_read_variables() {
     assert_eq!(show("ten", 0).unwrap(), "\"xin\"");
     assert_eq!(show("thuc", 0).unwrap(), "1.5");
     assert_eq!(show("goi", 0).unwrap(), "{...}");
+    // phép tính: ưu tiên, kết hợp trái, ngoặc, dấu một ngôi, số thực, con trỏ
+    for (e, v) in [
+        ("x + tong * 2", "7"),
+        ("10 - 3 - 2", "5"),
+        ("(x + tong) * 2", "8"),
+        ("-goi.b + 1", "8"),
+        ("goi.b < 0 && x == 1", "1"),
+        ("!x", "0"),
+        ("~0", "-1"),
+        ("mang[x + 1] << 4 | 1", "49"),
+        ("0xff & ~0xf", "240"),
+        ("thuc * 2", "3"),
+        ("*(&goi.b)", "-7"),
+    ] {
+        assert_eq!(show(e, 0).as_deref(), Ok(v), "{e}");
+    }
+    assert_eq!(show("g->b * -1", 1).unwrap(), "7");
+    assert_eq!(show("*(mang + 1)", 1).unwrap_err(), "Argument to arithmetic operation not a number or boolean.");
+    assert_eq!(show("x / 0", 0).unwrap_err(), "Division by zero");
+    assert_eq!(show("x +", 0).unwrap_err(), "A syntax error in expression.");
     assert_eq!(show("khongco", 0).unwrap_err(), "No symbol \"khongco\" in current context.");
 }
 

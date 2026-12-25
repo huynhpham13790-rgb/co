@@ -67,7 +67,7 @@ impl MenuState {
         let mut x = rect.left();
         for (i, (label, _)) in tops.iter().enumerate() {
             let label = skin::plain(label);
-            let g = p.layout_no_wrap(label, skin::ide_font(), if enabled { skin::TEXT } else { skin::GRAY });
+            let g = p.layout_no_wrap(label, skin::ide_font(), skin::TEXT);
             let r = Rect::from_min_size(pos2(x, rect.top()), vec2(g.size().x + 14.0, rect.height()));
             let resp = ui.interact(r, Id::unique(("menubar", i)), Sense::click());
             let is_open = self.open.map(|o| o.0) == Some(i);

@@ -7,11 +7,12 @@ pub struct Node {
     pub tag: String,
     pub attrs: Vec<(String, String)>,
     pub kids: Vec<Node>,
+    pub text: String,
 }
 
 impl Node {
     pub fn new(tag: &str, attrs: &[(&str, &str)]) -> Self {
-        Node { tag: tag.into(), attrs: attrs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(), kids: vec![] }
+        Node { tag: tag.into(), attrs: attrs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(), kids: vec![], text: String::new() }
     }
     pub fn with(mut self, kids: Vec<Node>) -> Self {
         self.kids = kids;
@@ -62,8 +63,17 @@ impl Node {
                     }
                 }
                 Event::End(_) => {
-                    let n = st.pop().unwrap();
+                    let mut n = st.pop().unwrap();
+                    if !n.kids.is_empty() || n.text.trim().is_empty() {
+                        n.text.clear();
+                    }
                     st.last_mut().context("XML thừa thẻ đóng")?.kids.push(n);
+                }
+                Event::Text(t) => st.last_mut().unwrap().text += t.as_ref(),
+                Event::CData(t) => st.last_mut().unwrap().text += t.as_ref(),
+                Event::GeneralRef(t) => {
+                    let e = format!("&{};", AsRef::<str>::as_ref(&t));
+                    st.last_mut().unwrap().text += &quick_xml::escape::unescape(&e).unwrap_or_default();
                 }
                 Event::Eof => break,
                 _ => {}
@@ -84,7 +94,9 @@ impl Node {
         for (k, v) in &self.attrs {
             *s += &format!(" {k}=\"{}\"", quick_xml::escape::escape(v.as_str()));
         }
-        if self.kids.is_empty() {
+        if self.kids.is_empty() && !self.text.trim().is_empty() {
+            *s += &format!(">{}</{}>", quick_xml::escape::escape(self.text.trim()), self.tag);
+        } else if self.kids.is_empty() {
             *s += "/>";
         } else {
             *s += ">\n";

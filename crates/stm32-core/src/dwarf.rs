@@ -432,6 +432,12 @@ impl Dbg {
         o.rows.sort_by_key(|r| r.addr);
         o.funcs.sort_by_key(|f| f.lo);
         o.globals.sort_by(|a, b| a.name.cmp(&b.name));
+        // &x cần kiểu "con trỏ tới x" dù chương trình không khai báo kiểu đó
+        for i in 0..o.types.len() {
+            if !o.types.iter().any(|t| matches!(t, Type::Ptr(p) if *p == i)) {
+                o.types.push(Type::Ptr(i));
+            }
+        }
         Ok(o)
     }
 
@@ -666,8 +672,120 @@ impl Dbg {
         Some(Item { name: format!("*{}", it.name), ty: p, place: Place::Mem(a), bits: None })
     }
 
-    /// Tính biểu thức kiểu C đơn giản: tên, ., ->, [số], *, &.
+    /// Tính biểu thức C: phép toán hai ngôi, ngoặc, dấu -, !, ~ và mọi thứ `atom` hiểu. Không có gán, ép kiểu, gọi hàm.
     pub fn expr(&self, s: &str, f: Option<&Frame>, mem: Mem) -> Result<Item, String> {
+        let s = s.trim();
+        let bad = || "A syntax error in expression.".to_string();
+        if let Some((a, op, b)) = split_op(s) {
+            let (x, y) = (self.expr(a, f, mem)?, self.expr(b, f, mem)?);
+            let mut it = self.calc(&x, op, &y, f, mem)?;
+            it.name = s.into();
+            return Ok(it);
+        }
+        if let Some(r) = s.strip_prefix('(').filter(|r| r.ends_with(')')) {
+            return self.expr(&r[..r.len() - 1], f, mem);
+        }
+        let zero = Item { name: "0".into(), ty: self.base(4, 5), place: Place::Val(0), bits: None };
+        let r = match s.chars().next() {
+            Some('-') => self.expr(&s[1..], f, mem).and_then(|x| self.calc(&zero, "-", &x, f, mem)),
+            Some('!') => self.expr(&s[1..], f, mem).and_then(|x| self.calc(&zero, "==", &x, f, mem)),
+            Some('~') => {
+                let ones = Item { place: Place::Val(u32::MAX as u64), ..zero };
+                self.expr(&s[1..], f, mem).and_then(|x| self.calc(&ones, "^", &x, f, mem))
+            }
+            Some('0'..='9') if s.contains('.') => {
+                let v: f64 = s.trim_end_matches(['f', 'F']).parse().map_err(|_| bad())?;
+                Ok(Item { ty: self.base(8, 4), place: Place::Val(v.to_bits()), ..zero }).map(|i| self.narrow(i, v))
+            }
+            None => Err(bad()),
+            _ => return self.atom(s, f, mem),
+        };
+        r.map(|i| Item { name: s.into(), ..i })
+    }
+    fn base(&self, size: u32, enc: u8) -> usize {
+        self.types.iter().position(|t| matches!(t, Type::Base { size: s, enc: e, .. } if *s == size && *e == enc)).unwrap_or(0)
+    }
+    /// Chương trình không dùng double thì số thực chỉ còn kiểu float để hiện.
+    fn narrow(&self, mut i: Item, v: f64) -> Item {
+        if i.ty == 0 {
+            i.ty = self.base(4, 4);
+            i.place = Place::Val((v as f32).to_bits() as u64);
+        }
+        i
+    }
+    fn calc(&self, x: &Item, op: &str, y: &Item, f: Option<&Frame>, mem: Mem) -> Result<Item, String> {
+        let regs = f.map_or([0; 16], |f| f.regs);
+        let mut num = |it: &Item| -> Result<(i64, bool, Option<f64>), String> {
+            let b = self.raw(it, &regs, mem).ok_or("<optimized out>")?;
+            let u = b.iter().take(8).rev().fold(0u64, |a, &x| a << 8 | x as u64);
+            let sx = 64 - 8 * b.len().clamp(1, 8) as u32;
+            match &self.types[self.strip(it.ty)] {
+                Type::Base { enc: 4, size: 4, .. } => Ok((0, false, Some(f32::from_bits(u as u32) as f64))),
+                Type::Base { enc: 4, .. } => Ok((0, false, Some(f64::from_bits(u)))),
+                Type::Base { enc: 5 | 6, .. } if it.bits.is_none() => Ok(((u << sx) as i64 >> sx, false, None)),
+                Type::Base { size, .. } => Ok((u as i64, *size >= 4, None)),
+                Type::Enum { .. } => Ok((u as i64, false, None)),
+                Type::Ptr(_) => Ok((u as i64, true, None)),
+                _ => Err("Argument to arithmetic operation not a number or boolean.".into()),
+            }
+        };
+        let ((a, ua, fa), (b, ub, fb)) = (num(x)?, num(y)?);
+        let int = |v: i64, uns: bool| Item { name: String::new(), ty: self.base(4, if uns { 7 } else { 5 }), place: Place::Val(v as u32 as u64), bits: None };
+        if fa.is_some() || fb.is_some() {
+            let (a, b) = (fa.unwrap_or(a as f64), fb.unwrap_or(b as f64));
+            let v = match op {
+                "+" => a + b,
+                "-" => a - b,
+                "*" => a * b,
+                "/" => a / b,
+                "==" => return Ok(int((a == b) as i64, false)),
+                "!=" => return Ok(int((a != b) as i64, false)),
+                "<" => return Ok(int((a < b) as i64, false)),
+                ">" => return Ok(int((a > b) as i64, false)),
+                "<=" => return Ok(int((a <= b) as i64, false)),
+                ">=" => return Ok(int((a >= b) as i64, false)),
+                "&&" => return Ok(int((a != 0.0 && b != 0.0) as i64, false)),
+                "||" => return Ok(int((a != 0.0 || b != 0.0) as i64, false)),
+                _ => return Err("Integer only operation.".into()),
+            };
+            let i = Item { name: String::new(), ty: self.base(8, 4), place: Place::Val(v.to_bits()), bits: None };
+            return Ok(self.narrow(i, v));
+        }
+        // con trỏ cộng trừ theo cỡ phần tử
+        if let (Type::Ptr(p), "+" | "-") = (&self.types[self.strip(x.ty)], op) {
+            if !matches!(self.types[self.strip(y.ty)], Type::Ptr(_)) {
+                let d = b * self.size(*p).max(1) as i64;
+                return Ok(Item { name: String::new(), ty: x.ty, place: Place::Val((if op == "+" { a + d } else { a - d }) as u32 as u64), bits: None });
+            }
+        }
+        let uns = ua || ub;
+        let (a, b) = if uns { (a as u32 as i64, b as u32 as i64) } else { (a, b) };
+        let truth = |v: bool| Ok(int(v as i64, false));
+        match op {
+            "+" => Ok(int(a.wrapping_add(b), uns)),
+            "-" => Ok(int(a.wrapping_sub(b), uns)),
+            "*" => Ok(int(a.wrapping_mul(b), uns)),
+            "/" | "%" if b == 0 => Err("Division by zero".into()),
+            "/" => Ok(int(a.wrapping_div(b), uns)),
+            "%" => Ok(int(a.wrapping_rem(b), uns)),
+            "&" => Ok(int(a & b, uns)),
+            "|" => Ok(int(a | b, uns)),
+            "^" => Ok(int(a ^ b, uns)),
+            "<<" => Ok(int(if (0..32).contains(&b) { a << b } else { 0 }, ua)),
+            ">>" => Ok(int(if (0..32).contains(&b) { a >> b } else { 0 }, ua)),
+            "==" => truth(a == b),
+            "!=" => truth(a != b),
+            "<" => truth(a < b),
+            ">" => truth(a > b),
+            "<=" => truth(a <= b),
+            ">=" => truth(a >= b),
+            "&&" => truth(a != 0 && b != 0),
+            _ => truth(a != 0 || b != 0),
+        }
+    }
+
+    /// Một toán hạng: tên, ., ->, [số], *, &.
+    fn atom(&self, s: &str, f: Option<&Frame>, mem: Mem) -> Result<Item, String> {
         let s = s.trim();
         let regs = f.map_or([0; 16], |f| f.regs);
         if let Some(r) = s.strip_prefix('*') {
@@ -688,7 +806,7 @@ impl Dbg {
         if name.is_empty() {
             return Err("A syntax error in expression.".into());
         }
-        let int = || self.types.iter().position(|t| matches!(t, Type::Base { size: 4, enc: 5, .. })).unwrap_or(0);
+        let int = || self.base(4, 5);
         let num = |t: &str| t.strip_prefix("0x").map_or_else(|| t.parse::<u64>().ok(), |h| u64::from_str_radix(h, 16).ok());
         let mut it = if let Some(v) = num(name) {
             Item { name: name.into(), ty: int(), place: Place::Val(v), bits: None }
@@ -791,6 +909,37 @@ impl Dbg {
         }
         v
     }
+}
+
+/// Tách ở phép toán hai ngôi yếu nhất nằm ngoài ngoặc (bên phải nhất vì kết hợp trái).
+fn split_op(s: &str) -> Option<(&str, &str, &str)> {
+    const OPS: [(&str, u8); 18] = [("||", 1), ("&&", 2), ("==", 6), ("!=", 6), ("<=", 7), (">=", 7), ("<<", 8), (">>", 8), ("|", 3), ("^", 4), ("&", 5), ("<", 7), (">", 7), ("+", 9), ("-", 9), ("*", 10), ("/", 10), ("%", 10)];
+    let (mut depth, mut i, mut operand) = (0, 0, false);
+    let mut best: Option<(usize, &str, u8)> = None;
+    while i < s.len() {
+        let r = &s[i..];
+        let c = r.chars().next()?;
+        let op = OPS.iter().find(|o| r.starts_with(o.0)).filter(|_| operand && depth == 0 && !r.starts_with("->"));
+        if let Some(&(o, p)) = op {
+            if best.is_none_or(|b| p <= b.2) {
+                best = Some((i, o, p));
+            }
+            (operand, i) = (false, i + o.len());
+            continue;
+        }
+        if r.starts_with("->") {
+            i += 2;
+            continue;
+        }
+        match c {
+            '(' | '[' => (depth, operand) = (depth + 1, false),
+            ')' | ']' => (depth, operand) = (depth - 1, true),
+            c if c.is_alphanumeric() || c == '_' => operand = true,
+            _ => {}
+        }
+        i += c.len_utf8();
+    }
+    best.map(|(i, o, _)| (&s[..i], o, &s[i + o.len()..]))
 }
 
 fn chr(c: u8) -> String {

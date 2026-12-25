@@ -76,6 +76,9 @@ pub fn line(s: &[char], open: bool) -> (Vec<(Tok, usize, usize)>, bool) {
                 while i < s.len() && s[i].is_whitespace() {
                     i += 1;
                 }
+                if i > v.last().unwrap().2 {
+                    v.push((Tok::Plain, v.last().unwrap().2, i));
+                }
                 let q = i;
                 if s.get(i) == Some(&'<') {
                     while i < s.len() && s[i] != '>' {

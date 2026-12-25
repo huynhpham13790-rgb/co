@@ -157,8 +157,8 @@ impl Project {
         self.dir.join(format!("{}.coproj", self.name()))
     }
 
-    pub fn create(dir: &Path, name: &str, mcu: &Mcu, mfr_id: i64, board: Option<&Board>) -> Result<Self> {
-        std::fs::create_dir_all(dir)?;
+    /// Phần tử Target mặc định cho một chip.
+    fn target_node(name: &str, mcu: &Mcu, mfr_id: i64, board: Option<&Board>) -> Node {
         let o = |n: &str, v: &str| Node::new("Option", &[("name", n), ("value", v)]);
         let mem = |fl: bool, id: i64| {
             mcu.mem.iter().find_map(|m| {
@@ -174,7 +174,7 @@ impl Project {
         defs.extend(mcu.micro.split(',').map(str::trim).filter(|s| !s.is_empty()).map(|m| Node::new("Define", &[("name", m)])));
         let dbg = |n: &str, v: &str| o(&format!("org.coocox.codebugger.gdbjtag.core{n}"), v);
         let kb = mem(true, 0).and_then(|m| num(&m.1)).unwrap_or(0) / 1024;
-        let target = Node::new("Target", &[("name", name), ("isCurrent", "1")]).with(vec![
+        Node::new("Target", &[("name", name), ("isCurrent", "1")]).with(vec![
             Node::new(
                 "Device",
                 &[
@@ -231,7 +231,25 @@ impl Project {
                 dbg(".defaultAlgorithm", &format!("{}xx_{kb}.elf", mcu.name.get(..8).unwrap_or(&mcu.name))),
             ]),
             Node::new("ExcludeFile", &[]),
-        ]);
+        ])
+    }
+    /// Đổi chip của target hiện tại: thay Device, vùng nhớ, ký hiệu chip và file thuật toán nạp.
+    pub fn set_device(&mut self, old: Option<&Mcu>, mcu: &Mcu, mfr_id: i64) {
+        let new = Project { dir: self.dir.clone(), root: Node::default().with(vec![Self::target_node("x", mcu, mfr_id, None)]) };
+        let gone: Vec<&str> = old.map_or(vec![], |m| std::iter::once(m.name.as_str()).chain(m.micro.split(',').map(str::trim)).collect());
+        let mut defs = new.list("Compile", "DefinedSymbols");
+        defs.extend(self.list("Compile", "DefinedSymbols").into_iter().filter(|d| !gone.contains(&d.as_str())));
+        defs.dedup();
+        self.set_list("Compile", "DefinedSymbols", &defs);
+        let part = |t: &Node| t.kid("Device").cloned().unwrap_or_default();
+        *self.target_mut().at("Device") = part(new.target());
+        let areas = new.sect("Link").and_then(|l| l.kid("MemoryAreas")).cloned().unwrap_or_default();
+        self.sect_mut("Link").at("MemoryAreas").kids = areas.kids;
+        self.set_opt("Debug", "defaultAlgorithm", new.opt("Debug", "defaultAlgorithm"));
+    }
+    pub fn create(dir: &Path, name: &str, mcu: &Mcu, mfr_id: i64, board: Option<&Board>) -> Result<Self> {
+        std::fs::create_dir_all(dir)?;
+        let target = Self::target_node(name, mcu, mfr_id, board);
         let mut p = Project {
             dir: dir.into(),
             root: Node::new("Project", &[("version", "2G - 1.7.8"), ("name", name)]).with(vec![target, Node::new("Components", &[("path", "./")]), Node::new("Files", &[])]),
@@ -517,6 +535,13 @@ impl Project {
     }
 }
 
+/// Đường dẫn trong cây project của các file thuộc một component.
+pub fn comp_files(root: &Path, id: i64) -> Vec<String> {
+    let mut fs = vec![];
+    let Some(src) = repo_dir(root, "Components", id).map(|d| d.join("src")) else { return vec![] };
+    walk(&src, &mut fs);
+    fs.iter().filter_map(|f| Some(f.strip_prefix(&src).ok()?.to_string_lossy().into_owned())).collect()
+}
 pub fn example_dir(root: &Path, id: i64) -> Option<PathBuf> {
     repo_dir(root, "Examples", id)
 }

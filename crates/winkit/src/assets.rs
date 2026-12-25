@@ -35,7 +35,7 @@ pub fn save_config<T: serde::Serialize>(name: &str, v: &T) {
 
 fn decode(rel: &str) -> Option<image::RgbaImage> {
     let base = data_dir().join("icons");
-    for ext in ["png", "gif", "bmp", "ico"] {
+    for ext in ["gif", "png", "bmp", "ico"] {
         if let Ok(b) = std::fs::read(base.join(format!("{rel}.{ext}"))) {
             if let Ok(i) = image::load_from_memory(&b) {
                 return Some(i.to_rgba8());

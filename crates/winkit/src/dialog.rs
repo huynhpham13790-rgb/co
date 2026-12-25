@@ -36,11 +36,13 @@ pub enum Buttons {
     Ok,
     OkCancel,
     YesNo,
+    YesNoCancel,
 }
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Answer {
     Yes,
     No,
+    Cancel,
 }
 
 #[derive(Clone, Debug)]
@@ -96,6 +98,7 @@ pub fn message_box(ctx: &egui::Context, cur: &mut Option<MsgBox>) -> Option<(Str
         Buttons::Ok => &["OK"],
         Buttons::OkCancel => &["OK", "Cancel"],
         Buttons::YesNo => &["Yes", "No"],
+        Buttons::YesNoCancel => &["Yes", "No", "Cancel"],
     };
     let (mut ans, close) = modal(ctx, "msgbox", &m.title, size, |ui| {
         let full = Rect::from_min_size(pos2(0.0, 0.0), size);
@@ -110,13 +113,17 @@ pub fn message_box(ctx: &egui::Context, cur: &mut Option<MsgBox>) -> Option<(Str
             Skin::Win10.button(ui.painter(), r, Look { hover: resp.hovered(), down: resp.is_pointer_button_down_on(), default: i == 0, ..Default::default() });
             skin::text(ui.painter(), r.center(), Align2::CENTER_CENTER, l, skin::ide_font(), skin::TEXT);
             if resp.clicked() || (i == 0 && ui.input(|k| k.key_pressed(Key::Enter))) {
-                out = Some(if i == 0 { Answer::Yes } else { Answer::No });
+                out = Some([Answer::Yes, Answer::No, Answer::Cancel][i]);
             }
         }
         out
     });
     if ans.is_none() && close {
-        ans = Some(if m.buttons == Buttons::Ok { Answer::Yes } else { Answer::No });
+        ans = Some(match m.buttons {
+            Buttons::Ok => Answer::Yes,
+            Buttons::YesNoCancel => Answer::Cancel,
+            _ => Answer::No,
+        });
     }
     ans.map(|a| {
         *cur = None;
