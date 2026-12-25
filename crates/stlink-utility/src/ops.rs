@@ -68,6 +68,15 @@ impl Worker {
         });
         Worker { tx: jtx, rx, busy: 0 }
     }
+    /// Nhả chip trước khi đóng chương trình.
+    pub fn finish(&mut self) {
+        let (tx, rx) = channel();
+        self.run(move |t, _| {
+            *t = None;
+            let _ = tx.send(());
+        });
+        let _ = rx.recv_timeout(std::time::Duration::from_secs(3));
+    }
     pub fn run(&mut self, j: impl FnOnce(&mut Option<Target>, &Out) + Send + 'static) {
         self.busy += 1;
         let _ = self.tx.send(Box::new(j));
@@ -230,6 +239,12 @@ pub fn checksum(t: &mut Target, out: &Out, pop: bool) {
 /// Nối với chip và ghi đủ các dòng nhật ký như bản gốc.
 pub fn connect(t: &mut Option<Target>, out: &Out, cfg: &stm32_core::ConnectCfg, low_power: bool) -> bool {
     *t = None;
+    // đầu nạp đã lưu không còn cắm thì dùng cái đang có
+    let mut cfg = cfg.clone();
+    if !stm32_core::list_probes().iter().any(|p| Some(&p.serial) == cfg.serial.as_ref()) {
+        cfg.serial = None;
+    }
+    let cfg = &cfg;
     match stm32_core::connect(cfg) {
         Ok(mut n) => {
             let i = n.info.clone();
@@ -250,7 +265,7 @@ pub fn connect(t: &mut Option<Target>, out: &Out, cfg: &stm32_core::ConnectCfg, 
                 },
             );
             if low_power {
-                let _ = n.link.write32(i.dev.dbg_cr(), 0x6);
+                let _ = stm32_core::target::set_dbgmcu(&mut *n.link, &i, i.dev.dbg_cr(), 0x6);
                 out.log(INFO, "Debug in Low Power mode enabled.");
             }
             out.log(INFO, format!("Device ID:0x{:03X} ", i.dev_id));
@@ -272,7 +287,7 @@ pub fn connect(t: &mut Option<Target>, out: &Out, cfg: &stm32_core::ConnectCfg, 
                 if !s.contains(&why) {
                     out.log(ERR, why);
                 }
-                let hint = if cfg.mode == stm32_core::Mode::UnderReset {
+                let hint = if cfg.mode == stm32_core::Mode::UnderReset || s.contains("USB") {
                     ""
                 } else {
                     "\nPlease select \"Connect Under Reset\" mode from Target->Settings menu and try again."

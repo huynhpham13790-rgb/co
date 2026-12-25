@@ -7,8 +7,8 @@
      └────── winkit ─────┴──────────────────┼──────────────┘
                │                     ┌──────┴──────┐
         dữ liệu người dùng        real.rs        sim.rs
-        (icon, thư viện)         probe-rs       chip ảo
-               ▲
+        (icon, thư viện)     probe-rs hoặc     chip ảo
+               ▲              stlink_v2.rs
           stm32-setup ◄── bộ cài gốc của người dùng
 ```
 
@@ -32,7 +32,7 @@ Giao diện chạy ở luồng chính và không bao giờ chờ chip.
 
 ## Nói chuyện với chip
 
-`target.rs` định nghĩa những gì cần ở một chip (đọc, ghi, dừng, chạy, breakpoint, thanh ghi). `real.rs` làm bằng probe-rs, `sim.rs` làm bằng chip ảo. Việc ghi flash và option bytes của F0/F1/F3 đi qua cùng một đoạn code trong `flash.rs` cho cả hai, nên chạy đúng trên chip ảo là đã thử đúng trình tự thanh ghi. Dòng chip khác dùng thuật toán flash của probe-rs.
+`target.rs` định nghĩa những gì cần ở một chip (đọc, ghi, dừng, chạy, breakpoint, thanh ghi). `real.rs` làm bằng probe-rs, `stlink_v2.rs` làm bằng giao thức USB riêng khi firmware ST-LINK dưới J26 ([ADR-007](decisions/ADR-007-stlink-firmware-cu.md)), `sim.rs` làm bằng chip ảo. Trình tự flash của F0/F1/F3 nằm trong `flash.rs`, dùng chung cho chip ảo và `stlink_v2.rs`; option bytes thì cả ba dùng chung. `real.rs` nạp flash bằng thuật toán của probe-rs. Chip ảo không mô phỏng clock của DBGMCU, watchdog và việc mất đường SWD, nên sửa phần nạp thì phải chạy thêm test trên board.
 
 Chip ảo được chọn khi có biến `STM32_CHIP_AO=1` hoặc tham số `--chip-ao`. Flash của nó lưu ở `chip-ao.bin` trong thư mục dữ liệu, nên nạp bằng CoIDE rồi mở ST-LINK Utility vẫn thấy.
 

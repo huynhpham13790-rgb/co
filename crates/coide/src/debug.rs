@@ -166,9 +166,34 @@ impl Engine {
         }))
     }
 
+    /// Cho ngắt đang chờ chạy xong trước khi bước, vì step() che ngắt.
+    /// Trả về true nếu dừng giữa chừng trong trình phục vụ ngắt.
+    fn serve_irq(&mut self) -> Result<bool> {
+        let pc = {
+            let t = self.t.clone();
+            let mut g = t.lock().unwrap();
+            let l = &mut *g.link;
+            // có ngắt đã bật đang chờ (ICSR.VECTPENDING), nhân ở chương trình chính và PRIMASK không che
+            if l.read32(0xe000_ed04)? >> 12 & 0x1ff == 0 || l.reg(16)? & 0x1ff != 0 || l.reg(20)? & 1 != 0 {
+                return Ok(false);
+            }
+            let pc = l.reg(15)?;
+            // bước không che ngắt: nhân vào trình phục vụ ngắt thay vì chạy lệnh ở pc
+            l.write32(0xe000_edf0, 0xa05f_0005)?;
+            l.halt()?;
+            pc
+        };
+        Ok(self.go(Some(pc))? != pc || self.stopped())
+    }
+
     /// Một lệnh máy; over = chạy hết hàm được gọi. Trả về (pc mới, đã dừng giữa chừng vì breakpoint).
     fn inst(&mut self, over: bool, line_info: bool) -> Result<(u32, bool, bool)> {
+        if self.serve_irq()? {
+            let pc = self.t.lock().unwrap().link.reg(15)?;
+            return Ok((pc, true, false));
+        }
         let t = self.t.clone();
+        let mut irq = false;
         let (pc, call, target) = {
             let mut g = t.lock().unwrap();
             let l = &mut *g.link;
@@ -182,6 +207,7 @@ impl Engine {
             if l.reg(16)? & 0x1ff > isr {
                 // ngắt chen vào: chạy hết trình phục vụ ngắt
                 let lr = l.reg(14)?;
+                irq = true;
                 let sp = l.reg(if lr & 4 != 0 { 18 } else { 17 })?;
                 (pc, true, l.read32(sp + 24)? & !1)
             } else {
@@ -191,7 +217,7 @@ impl Engine {
         if !call || pc == target {
             return Ok((pc, false, false));
         }
-        if over || (line_info && self.row(pc).is_none()) {
+        if over || irq || (line_info && self.row(pc).is_none()) {
             let end = self.go(Some(target))?;
             return Ok((end, end != target || self.stopped(), false));
         }

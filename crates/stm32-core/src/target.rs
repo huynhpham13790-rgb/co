@@ -82,6 +82,10 @@ pub trait Link: Send {
     /// Số breakpoint phần cứng.
     fn bp_slots(&mut self) -> Result<u32>;
     fn set_bp(&mut self, slot: usize, addr: Option<u32>) -> Result<()>;
+    /// Ghi một khối vào flash đã xóa, mở khóa và bật PG.
+    fn write_flash(&mut self, addr: u32, data: &[u8]) -> Result<()> {
+        flash::write_halves(self, addr, data)
+    }
     /// Ghi flash. Mặc định ghi qua thanh ghi FPEC.
     fn program(&mut self, img: &Image, o: ProgOpts, info: &Info, cb: Progress) -> Result<()> {
         flash::program(self, img, o, info, cb)
@@ -92,6 +96,26 @@ pub trait Link: Send {
     fn erase_page(&mut self, addr: u32, _size: u32, info: &Info) -> Result<()> {
         flash::page_erase(self, addr, info)
     }
+}
+
+/// Bật thêm bit trong một thanh ghi DBGMCU.
+/// F0 và L0 bỏ qua lệnh ghi nếu DBGMCU chưa có clock trong RCC, mà không báo lỗi.
+pub fn set_dbgmcu<L: Link + ?Sized>(l: &mut L, info: &Info, reg: u32, bits: u32) -> Result<()> {
+    let clock = match info.dev_id {
+        0x440 | 0x442 | 0x444 | 0x445 | 0x448 => Some(0x4002_1018),
+        0x417 => Some(0x4002_1034),
+        _ => None,
+    };
+    let old = clock.map(|c| l.read32(c)).transpose()?;
+    if let (Some(c), Some(v)) = (clock, old) {
+        l.write32(c, v | 1 << 22)?;
+    }
+    let v = l.read32(reg)?;
+    l.write32(reg, v | bits)?;
+    if let (Some(c), Some(v)) = (clock, old) {
+        l.write32(c, v)?;
+    }
+    Ok(())
 }
 
 pub struct Target {

@@ -1,7 +1,7 @@
 # ADR-003: Nói chuyện với ST-LINK bằng probe-rs
 
 - Ngày: 25/12/2026
-- Trạng thái: áp dụng
+- Trạng thái: áp dụng cho firmware từ J26; bản cũ hơn theo [ADR-007](ADR-007-stlink-firmware-cu.md)
 - Người duyệt: chưa có, do Claude đề xuất khi viết code
 
 ## Bối cảnh

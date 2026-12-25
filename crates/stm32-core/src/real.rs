@@ -1,5 +1,5 @@
 //! Chip thật qua ST-LINK, dùng probe-rs.
-use crate::{device, image::Image, target::*, Dev, Link};
+use crate::{device, image::Image, stlink_v2, target::*, Dev, Link};
 use anyhow::{anyhow, bail, Context, Result};
 use probe_rs::{
     config::{Registry, TargetSelector},
@@ -15,8 +15,30 @@ fn probes() -> Vec<DebugProbeInfo> {
     Lister::new().list_all().into_iter().filter(|p| p.vendor_id == 0x0483).collect()
 }
 
+pub fn is_stlink(pid: u16) -> bool {
+    matches!(pid, 0x3748 | 0x374a | 0x374b | 0x3742 | 0x3752 | 0x374e | 0x374f | 0x3753 | 0x3754 | 0x3757)
+}
+
+/// Số sê-ri như ST-LINK Utility hiện. ST-LINK/V2 cất 12 byte thô, đời sau cất sẵn 24 chữ số.
+pub fn serial_text(raw: &str) -> String {
+    if raw.chars().count() >= 24 {
+        return raw.into();
+    }
+    raw.chars().map(|c| format!("{:02X}", c as u32)).collect()
+}
+
+/// probe-rs đổi số sê-ri thô ra hex theo UTF-8, đưa về đúng dạng của ST.
+fn serial_of(p: &DebugProbeInfo) -> String {
+    let s = p.serial_number.clone().unwrap_or_default();
+    let raw = (0..s.len() / 2).map(|i| s.get(2 * i..2 * i + 2).and_then(|h| u8::from_str_radix(h, 16).ok())).collect::<Option<Vec<_>>>().and_then(|b| String::from_utf8(b).ok());
+    match raw {
+        Some(r) if r.chars().count() <= 12 => serial_text(&r),
+        _ => s,
+    }
+}
+
 pub fn list() -> Vec<ProbeInfo> {
-    probes().into_iter().map(|p| ProbeInfo { serial: p.serial_number.clone().unwrap_or_default(), name: p.identifier.clone(), sim: false }).collect()
+    probes().iter().map(|p| ProbeInfo { serial: serial_of(p), name: p.identifier.clone(), sim: false }).collect()
 }
 
 struct Opened {
@@ -27,7 +49,7 @@ struct Opened {
 }
 
 fn open(cfg: &ConnectCfg, serial: &str, chip: &str) -> Result<Opened> {
-    let info = probes().into_iter().find(|p| p.serial_number.as_deref().unwrap_or("") == serial).ok_or_else(|| anyhow!("No ST-LINK device detected on the USB"))?;
+    let info = probes().into_iter().find(|p| serial_of(p) == serial).ok_or_else(|| anyhow!("No ST-LINK device detected on the USB"))?;
     let mut p = info.open().context("ST-Link device USB connection failure")?;
     p.select_protocol(if cfg.jtag { WireProtocol::Jtag } else { WireProtocol::Swd })?;
     let khz = p.set_speed(cfg.khz).unwrap_or_else(|_| p.speed_khz());
@@ -52,6 +74,10 @@ fn chip_name(dev: &Dev, kb: u32) -> Result<String> {
 }
 
 pub fn connect(cfg: &ConnectCfg, p: &ProbeInfo) -> Result<Target> {
+    let ver = stlink_v2::version(&p.serial).context("ST-Link device USB connection failure")?;
+    if ver.is_some_and(|v| v.old()) {
+        return stlink_v2::connect(cfg, p);
+    }
     // Lần một: gắn như chip Cortex-M chung để đọc mã chip.
     let mut first = None;
     let mut err = None;
@@ -85,7 +111,7 @@ pub fn connect(cfg: &ConnectCfg, p: &ProbeInfo) -> Result<Target> {
         let mut c = o.s.core(0)?;
         if cfg.mode == Mode::UnderReset { c.halt(T)? } else { c.reset_and_halt(T)? };
     }
-    let info = Info { probe: o.name.clone(), serial: p.serial.clone(), voltage: o.volt, khz: o.khz, dev_id, rev_id, flash_kb: kb, dev, sim: false };
+    let info = Info { probe: ver.map_or(o.name.clone(), |v| v.to_string()), serial: p.serial.clone(), voltage: o.volt, khz: o.khz, dev_id, rev_id, flash_kb: kb, dev, sim: false };
     Ok(Target { link: Box::new(Real { s: o.s, bps: [None; 8] }), info })
 }
 
@@ -211,6 +237,12 @@ pub fn check_names() -> Result<()> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn serial_numbers_like_st() {
+        // 12 byte thô, có byte ngoài ASCII
+        assert_eq!(super::serial_text("A\u{ff}b\u{6}CD\u{82}EF%\u{7}h"), "41FF62064344824546250768");
+        assert_eq!(super::serial_text("066DFF535550755187121723"), "066DFF535550755187121723");
+    }
     #[test]
     fn every_device_has_flash_algorithm() {
         super::check_names().unwrap();

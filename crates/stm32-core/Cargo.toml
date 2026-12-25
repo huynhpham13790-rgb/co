@@ -9,6 +9,7 @@ repository.workspace = true
 anyhow.workspace = true
 serde.workspace = true
 probe-rs = "0.32"
+nusb = "0.2"
 object = "0.41"
 gimli = "0.34"
 ihex = "3"

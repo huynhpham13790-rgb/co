@@ -28,6 +28,15 @@ Sửa trực tiếp một ô bộ nhớ: nhấp đúp ô, gõ giá trị, Enter.
 
 Không kết nối được vì chương trình trong chip đã tắt chân SWD hoặc ngủ sâu: vào Settings, chọn **Connect Under Reset**.
 
+ST-LINK firmware cũ (từ V2J15) vẫn dùng được, không phải nâng cấp. Báo `ST-LINK already used` nghĩa là chương trình khác đang giữ đầu dò: dừng debug trong CoIDE hoặc bấm **Disconnect** ở cửa sổ kia.
+
+Muốn giữ chương trình đang có trong chip trước khi nạp cái mới:
+
+```bash
+ST-LINK_CLI -c SWD HOTPLUG -Dump 0x08000000 0x10000 cu.bin   # lưu
+ST-LINK_CLI -c SWD UR -P cu.bin 0x08000000 -V -Rst           # nạp lại
+```
+
 Chuyển Read Out Protection từ Level 1 về Level 0 sẽ xóa sạch flash. Đó là cách chip hoạt động, không phải lỗi.
 
 ## ST-LINK_CLI

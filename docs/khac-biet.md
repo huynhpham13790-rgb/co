@@ -2,17 +2,18 @@
 
 Đọc trước khi thi để không bị bất ngờ. Cột cuối nói rõ vì sao hoặc mức độ chắc chắn.
 
-## Chưa kiểm chứng được
+## Đã chạy tới đâu trên phần cứng
 
-Lúc viết chưa có board và ST-LINK để cắm thử, nên những thứ sau **mới chạy với chip ảo**:
+Đã thử ngày 25/12/2026 với một board STM32F051R8 và ST-LINK/V2 firmware V2J25S0: nạp, xóa, option bytes, debug, semihosting đều chạy. Chi tiết ở [testing.md](testing.md).
 
-- nạp, xóa, đọc, debug qua ST-LINK thật (phần này dùng thư viện probe-rs);
-- câu chữ trong nhật ký của ST-LINK Utility và console của CoIDE sau khi kết nối chip thật. Các câu lấy từ chuỗi có trong bản gốc, nhưng thứ tự và lúc hiện là suy ra;
+**Chưa kiểm chứng được:**
+
+- ST-LINK có firmware từ V2J26 trở lên và đời V3. Chúng đi qua thư viện probe-rs, một đường code khác;
+- chip khác STM32F051; kết nối JTAG;
+- câu chữ trong nhật ký của ST-LINK Utility và console của CoIDE khi có chip thật. Các câu lấy từ chuỗi có trong bản gốc, nhưng thứ tự và lúc hiện là suy ra;
 - ba dòng `Erase: done`, `Program: done`, `Verify: done` khi CoIDE nạp xong viết theo trí nhớ, chưa thấy tận mắt trên bản gốc;
 - bố cục khi debug của CoIDE dựng từ dữ liệu trong plugin, không phải từ ảnh chụp lúc debug thật;
 - Hercules với cổng COM thật, giao diện trên Wayland.
-
-Có board rồi thì làm theo mục "Kiểm tra tay với board" trong [testing.md](testing.md) và cập nhật trang này.
 
 ## CoIDE
 
@@ -41,7 +42,8 @@ Có board rồi thì làm theo mục "Kiểm tra tay với board" trong [testing
 | Add External Loader không nạp được file `.stldr` | Không cần với bài STM32F0 |
 | Từ chối đặt Read Out Protection Level 2 | Level 2 khóa chip vĩnh viễn |
 | Option bytes chỉ làm được với dòng F0, F1, F3 | Dòng khác vẫn nạp flash được |
-| Không hiện phiên bản firmware của ST-LINK | probe-rs không cho đọc |
+| ST-LINK V3 chỉ hiện tên, không hiện số phiên bản firmware | Chưa có đầu dò V3 để thử |
+| Firmware dưới V2J26 chỉ nạp được dòng F0, F1, F3 | Xem [ADR-007](decisions/ADR-007-stlink-firmware-cu.md) |
 
 ## Hercules
 

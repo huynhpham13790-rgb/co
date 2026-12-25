@@ -109,7 +109,7 @@ impl Cli {
                     bail!("No ST-LINK detected!");
                 }
                 for (i, p) in l.iter().enumerate() {
-                    println!("ST-LINK Probe {i}:\n     SN: {}\n     FW: {}", p.serial, p.name);
+                    println!("ST-LINK Probe {i}:\n     SN: {}\n     FW: {}", p.serial, stm32_core::stlink_v2::version(&p.serial).ok().flatten().map_or(p.name.clone(), |v| v.to_string()));
                 }
             }
             "c" => {
@@ -308,6 +308,8 @@ fn main() {
     for (c, a) in &cmds {
         if let Err(e) = cli.run(c, a) {
             eprintln!("{e:#}");
+            // exit() bỏ qua Drop, mà Drop mới là chỗ thả chip chạy tiếp
+            drop(cli.t.take());
             std::process::exit(1);
         }
     }

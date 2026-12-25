@@ -80,12 +80,12 @@ fn requirements_are_traced() {
             bad.push(format!("{}: chưa có cách kiểm tra", c[1]));
         }
         for t in tests {
-            if !code.contains(&format!("#[test]\nfn {t}()")) && !code.contains(&format!("#[test]\n    fn {t}()")) && !code.contains(&format!("#[ignore]\nfn {t}()")) {
+            if !code.contains(&format!("#[test]\nfn {t}()")) && !code.contains(&format!("#[test]\n    fn {t}()")) && !code.contains(&format!("#[ignore]\nfn {t}()")) && !code.contains(&format!("cần board thật\"]\nfn {t}()")) {
                 bad.push(format!("{}: không có test {t}", c[1]));
             }
         }
-        if c[4].starts_with("ADR-") && !adr.contains(&format!("[{}]", c[4])) {
-            bad.push(format!("{}: không có {}", c[1], c[4]));
+        for a in c[4].split(", ").filter(|a| a.starts_with("ADR-") && !adr.contains(&format!("[{a}]"))) {
+            bad.push(format!("{}: không có {a}", c[1]));
         }
     }
     done(bad);

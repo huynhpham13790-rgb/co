@@ -977,6 +977,7 @@ impl eframe::App for App {
         }
         if ctx.input(|i| i.viewport().close_requested()) {
             assets::save_config("stlink.json", &self.cfg);
+            self.work.finish();
         }
     }
 }

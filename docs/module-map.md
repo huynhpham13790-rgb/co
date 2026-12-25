@@ -29,13 +29,15 @@
 |---|---|
 | `stm32-core/src/lib.rs` | khai báo module |
 | `stm32-core/src/target.rs` | giao diện chung cho chip thật và chip ảo; nạp, xóa, kiểm tra |
-| `stm32-core/src/real.rs` | chip thật qua ST-LINK bằng probe-rs |
+| `stm32-core/src/real.rs` | tìm ST-LINK, chọn driver; chip thật bằng probe-rs |
+| `stm32-core/src/stlink_v2.rs` | chip thật qua ST-LINK/V2 firmware J15 tới J25, giao thức USB riêng |
 | `stm32-core/src/sim.rs` | chip ảo STM32F051R8 |
 | `stm32-core/src/flash.rs` | flash và option bytes qua thanh ghi FPEC |
 | `stm32-core/src/device.rs` | bảng Device ID, tên chip, kích thước trang |
 | `stm32-core/src/image.rs` | đọc, ghi .bin .hex .s19 .elf |
 | `stm32-core/src/dwarf.rs` | thông tin debug: dòng lệnh, biến, kiểu, chồng hàm, tính biểu thức C |
 | `stm32-core/tests/debug.rs` | nạp chương trình mẫu vào chip ảo rồi debug |
+| `stm32-core/tests/board.rs` | kiểm tra toàn bộ trên board thật, chỉ chạy khi gọi rõ |
 
 ## stlink-utility
 

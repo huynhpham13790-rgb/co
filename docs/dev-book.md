@@ -20,6 +20,11 @@ Những gì đã thử, đã vướng, và nên biết trước khi sửa.
 
 - Ghi flash F0 theo nửa từ (16 bit). Lẻ byte ở cuối phải thêm 0xFF.
 - Đổi RDP từ Level 1 về Level 0 xóa sạch flash. Chip ảo cũng làm vậy.
+- **DBGMCU của F0 cần clock**: chưa bật bit 22 của `RCC_APB2ENR` thì ghi vào DBGMCU bị bỏ qua mà không báo lỗi. Dùng `set_dbgmcu`.
+- **Watchdog cắt ngang lúc nạp**: đóng băng IWDG chỉ có tác dụng khi nhân dừng. Đoạn mã nạp trong RAM làm nhân chạy, nên phải ghi 0xAAAA vào IWDG_KR trước mỗi khối.
+- **Nạp lại option bytes làm mất đường SWD**: ST-LINK vẫn trả "OK" nhưng mọi thứ đọc ra là 0. Đọc DHCSR thấy C_DEBUGEN bằng 0 nghĩa là phải vào lại chế độ SWD.
+- Bước lệnh thì che ngắt, nếu không mỗi bước sẽ rơi vào trình phục vụ ngắt. Ngắt đang chờ được cho chạy hết trước mỗi bước (`serve_irq`), nhờ vậy Step Over qua `while(!co);` kết thúc được.
+- `std::process::exit` và luồng nền bỏ qua Drop, chip sẽ bị bỏ lại ở trạng thái dừng. Phải thả `Target` trước khi thoát.
 - Bước từng dòng C: bước lệnh máy cho tới khi sang dòng khác, còn lệnh gọi hàm thì đặt breakpoint tạm sau lời gọi.
 
 ## Khi thử giao diện bằng xdotool

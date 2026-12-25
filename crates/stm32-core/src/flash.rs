@@ -1,8 +1,10 @@
 //! Flash và option bytes của STM32F0/F1/F3 qua thanh ghi FPEC (RM0091 chương 3 và 4).
 //! Dùng chung cho chip thật và chip ảo.
 use crate::{device::Fpec, image::Image, target::*, Link};
-use anyhow::{bail, Result};
+use anyhow::{bail, Context, Result};
 
+/// Khối thanh ghi FLASH.
+pub const REGS: u32 = 0x4002_2000;
 const KEYR: u32 = 0x4002_2004;
 const OPTKEYR: u32 = 0x4002_2008;
 const SR: u32 = 0x4002_200c;
@@ -29,7 +31,7 @@ fn check(info: &Info) -> Result<()> {
     }
     Ok(())
 }
-fn wait<L: Link + ?Sized>(l: &mut L) -> Result<()> {
+pub fn wait<L: Link + ?Sized>(l: &mut L) -> Result<()> {
     let t = std::time::Instant::now();
     loop {
         let sr = l.read32(SR)?;
@@ -58,12 +60,22 @@ fn unlock<L: Link + ?Sized>(l: &mut L) -> Result<()> {
     }
     Ok(())
 }
+/// Watchdog không được đếm khi nhân đang dừng, nếu không nó reset chip giữa lúc nạp.
+fn freeze_watchdogs<L: Link + ?Sized>(l: &mut L, info: &Info) -> Result<()> {
+    let (reg, bits) = match info.dev.dbg_cr() {
+        cr @ 0x4001_5804 => (cr + 4, 3 << 11),
+        cr if is_f1(info.dev_id) => (cr, 3 << 8),
+        cr => (cr + 4, 3 << 11),
+    };
+    set_dbgmcu(l, info, reg, bits)
+}
 fn lock<L: Link + ?Sized>(l: &mut L) -> Result<()> {
     l.write32(CR, LOCK)
 }
 
 pub fn mass_erase<L: Link + ?Sized>(l: &mut L, info: &Info) -> Result<()> {
     check(info)?;
+    freeze_watchdogs(l, info)?;
     unlock(l)?;
     l.write32(CR, MER)?;
     l.write32(CR, MER | STRT)?;
@@ -74,6 +86,7 @@ pub fn mass_erase<L: Link + ?Sized>(l: &mut L, info: &Info) -> Result<()> {
 
 pub fn page_erase<L: Link + ?Sized>(l: &mut L, addr: u32, info: &Info) -> Result<()> {
     check(info)?;
+    freeze_watchdogs(l, info)?;
     unlock(l)?;
     l.write32(CR, PER)?;
     l.write32(AR, addr)?;
@@ -85,6 +98,7 @@ pub fn page_erase<L: Link + ?Sized>(l: &mut L, addr: u32, info: &Info) -> Result
 
 pub fn program<L: Link + ?Sized>(l: &mut L, img: &Image, o: ProgOpts, info: &Info, cb: Progress) -> Result<()> {
     check(info)?;
+    freeze_watchdogs(l, info)?;
     if o.chip_erase {
         mass_erase(l, info)?;
     } else if !o.skip_erase {
@@ -108,24 +122,30 @@ pub fn program<L: Link + ?Sized>(l: &mut L, img: &Image, o: ProgOpts, info: &Inf
         if buf.len() % 2 == 1 {
             buf.push(0xff);
         }
-        for (i, h) in buf.chunks_exact(2).enumerate() {
-            let v = u16::from_le_bytes([h[0], h[1]]);
-            let p = at + 2 * i as u32;
-            if v != 0xffff {
-                l.write16(p, v)?;
-                if let Err(e) = wait(l) {
-                    lock(l)?;
-                    return Err(e.context(format!("Programming error @: 0x{p:08X}")));
-                }
+        for (i, b) in buf.chunks(2048).enumerate() {
+            if let Err(e) = l.write_flash(at + 2048 * i as u32, b) {
+                lock(l)?;
+                return Err(e);
             }
-            if i % 256 == 255 {
-                cb(Stage::Program, (done + 2 * i).min(total) as f32 / total as f32);
-            }
+            cb(Stage::Program, (done + 2048 * i + b.len()).min(total) as f32 / total as f32);
         }
         done += d.len();
     }
     cb(Stage::Program, 1.0);
     lock(l)
+}
+
+/// Ghi một khối dài chẵn vào flash đã mở khóa và bật PG, từng nửa từ một.
+pub fn write_halves<L: Link + ?Sized>(l: &mut L, addr: u32, data: &[u8]) -> Result<()> {
+    for (i, h) in data.chunks_exact(2).enumerate() {
+        let v = u16::from_le_bytes([h[0], h[1]]);
+        let p = addr + 2 * i as u32;
+        if v != 0xffff {
+            l.write16(p, v)?;
+            wait(l).with_context(|| format!("Programming error @: 0x{p:08X}"))?;
+        }
+    }
+    Ok(())
 }
 
 /// Option bytes của F0/F1/F3.
@@ -186,6 +206,7 @@ pub fn write_options<L: Link + ?Sized>(l: &mut L, info: &Info, o: &OptionBytes) 
         bail!("Level 2 khóa chip vĩnh viễn nên bản Linux không cho phép ghi");
     }
     l.halt()?;
+    freeze_watchdogs(l, info)?;
     // mức 1 về 0: phần cứng tự xóa sạch flash khi RDP đổi giá trị
     unlock(l)?;
     l.write32(OPTKEYR, KEY1)?;
