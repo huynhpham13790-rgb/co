@@ -343,7 +343,6 @@ fn compat(gcc: &Path) -> Vec<&'static str> {
         "-fcommon",
         "-fno-diagnostics-show-caret",
         "-fdiagnostics-color=never",
-        "-fno-diagnostics-show-option",
         "-fdiagnostics-show-option",
         "-Wno-misleading-indentation",
         "-Wno-multistatement-macros",

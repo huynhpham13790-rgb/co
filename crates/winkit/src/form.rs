@@ -232,9 +232,29 @@ impl Form {
         ui.painter().rect_filled(rect, 0.0, self.bg);
         let (dw, dh) = (rect.width() - root.w, rect.height() - root.h);
         self.children(ui, &root, rect.min, dw, dh, true, self.bg, &mut ev);
+        // Enter bấm nút mặc định của hộp thoại, trừ khi vừa bấm nút khác
+        if live && self.open_combo.is_none() && ui.input(|i| i.key_pressed(Key::Enter)) && !ev.iter().any(|e| matches!(e, Ev::Click(_))) {
+            if let Some(id) = self.default_button(&root, true) {
+                ev.push(Ev::Click(id));
+            }
+        }
         self.root = root;
         self.combo_popup(ui, &mut ev);
         ev
+    }
+
+    /// Nút có viền đậm đang hiện và bấm được.
+    fn default_button(&self, c: &Ctl, on: bool) -> Option<String> {
+        let st = self.st.get(&c.id);
+        let on = on && st.is_none_or(|s| s.visible && s.enabled);
+        if !on {
+            return None;
+        }
+        if c.default && c.kind == "button" {
+            return Some(c.id.clone());
+        }
+        let cur = if c.kind == "pages" { Some(self.sel(&c.id)) } else { None };
+        c.children.iter().enumerate().filter(|(i, _)| cur.is_none_or(|k| k == *i)).find_map(|(_, k)| self.default_button(k, on))
     }
 
     #[allow(clippy::too_many_arguments)]

@@ -1358,7 +1358,8 @@ impl eframe::App for App {
         let full = ctx.content_rect();
         ui.painter().rect_filled(full, 0.0, hex(0xf0f0f0));
         let live = self.dlg.is_none() && self.msg.is_none();
-        if self.live() {
+        let was = self.live();
+        if was {
             self.keys(&ctx);
         }
         let tops = self.menus();
@@ -1392,6 +1393,13 @@ impl eframe::App for App {
             };
             if let Some(f) = f.filter(|_| go) {
                 f(self);
+            }
+        }
+        // đóng menu hoặc hộp thoại xong thì bàn phím trở về editor
+        if !was && self.live() && self.focus == Slot::Editor && ctx.memory(|m| m.focused().is_none()) {
+            if let Some(e) = self.ed_ref() {
+                let id = editor::id_of(&e.path);
+                ctx.memory_mut(|m| m.request_focus(id));
             }
         }
         if ctx.input(|i| i.viewport().close_requested()) {
