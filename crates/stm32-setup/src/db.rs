@@ -3,7 +3,7 @@
 use anyhow::Result;
 use rusqlite::{Connection, OpenFlags};
 use serde::Serialize;
-use std::{collections::BTreeSet, path::Path};
+use std::path::Path;
 
 #[derive(Serialize, Default)]
 pub struct Index {
@@ -124,15 +124,8 @@ pub fn export(path: &Path) -> Result<Index> {
     for k in &mut out.components {
         k.deps = ids(&c, "select childComponentId from component_depends_component where parentComponentId=? order by 1", k.id)?;
         k.examples = ids(&c, "select exampleId from component_has_example where componentId=? order by 1", k.id)?;
-        let mut m = BTreeSet::new();
-        for q in [
-            "select mcuId from component_supports_mcu where componentId=?",
-            "select m.id from mcu m join component_supports_mcuseries x on x.mcuSeriesId=m.seriesId where x.componentId=?",
-            "select m.id from mcu m join mcuseries s on s.id=m.seriesId join component_supports_mcufamily x on x.mcuFamilyId=s.familyId where x.componentId=?",
-        ] {
-            m.extend(ids(&c, q, k.id)?);
-        }
-        k.mcus = m.into_iter().collect();
+        // Bảng này đã khai triển từ họ/dòng chip và trừ phần không hỗ trợ, đúng danh sách bản gốc hiện.
+        k.mcus = ids(&c, "select mcuId from component_supports_mcu where componentId=? order by 1", k.id)?;
     }
 
     let mut s = c.prepare("select id,name,description,type from example order by id")?;
