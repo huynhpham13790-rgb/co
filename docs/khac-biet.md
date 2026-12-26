@@ -4,11 +4,10 @@
 
 ## Đã chạy tới đâu trên phần cứng
 
-Đã thử ngày 25/12/2026 với một board STM32F051R8 và ST-LINK/V2 firmware V2J25S0: nạp, xóa, option bytes, debug, semihosting đều chạy. Chi tiết ở [testing.md](testing.md).
+Đã thử ngày 25 và 26/12/2026 với một board STM32F051R8 và ST-LINK/V2 firmware V2J25S0: nạp, xóa, option bytes, khóa ghi, Hardware Reset, debug, semihosting đều chạy. Chi tiết ở [testing.md](testing.md).
 
 **Chưa kiểm chứng được:**
 
-- các thay đổi ngày 26/12/2026 với board thật: Hardware Reset, và việc mở rồi trả lại khóa ghi khi nạp;
 - ST-LINK có firmware từ V2J26 trở lên và đời V3. Chúng đi qua thư viện probe-rs, một đường code khác;
 - chip khác STM32F051; kết nối JTAG;
 - câu chữ trong nhật ký của ST-LINK Utility và console của CoIDE khi có chip thật. Các câu lấy từ chuỗi có trong bản gốc, nhưng thứ tự và lúc hiện là suy ra;

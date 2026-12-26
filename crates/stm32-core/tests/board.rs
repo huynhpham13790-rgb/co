@@ -227,6 +227,42 @@ fn everything_on_a_real_board() {
     assert_eq!(got, new);
     assert_eq!(flash::read_options(&mut *t.link, &t.info).unwrap(), old);
     assert!(t.compare(&img, &mut quiet).unwrap().is_none(), "đổi option bytes không được làm mất flash");
+
+    // Hardware Reset: phải là chân NRST kéo xuống chứ không phải reset bằng phần mềm, rồi chương trình chạy tiếp
+    const RCC_CSR: u32 = 0x4002_1024;
+    t.link.reset(ResetKind::System, false).unwrap();
+    let soft = t.link.read32(RCC_CSR).unwrap();
+    t.link.write32(RCC_CSR, 1 << 24).unwrap();
+    t.link.reset(ResetKind::Hardware, false).unwrap();
+    let hard = t.link.read32(RCC_CSR).unwrap();
+    println!("RCC_CSR sau reset: System 0x{soft:08x}, Hardware 0x{hard:08x}");
+    assert!(soft & 1 << 28 != 0 && hard & 1 << 28 == 0 && hard & 1 << 26 != 0);
+    assert!(!t.link.halted().unwrap());
+
+    // khóa ghi 4 trang đầu: nạp thẳng bị từ chối, nạp qua without_wrp được và khóa còn nguyên
+    let mut lock = old.clone();
+    lock.wrp[0] = 0xfe;
+    flash::write_options(&mut *t.link, &t.info, &lock).unwrap();
+    assert!(t.write_protected(&[(FLASH, 4)]).unwrap() && !t.write_protected(&[(FLASH + 0x1000, 4)]).unwrap());
+    let e = t.program(&img, verify(), &mut quiet).unwrap_err();
+    println!("nạp khi đang khóa: {e:#}");
+    assert!(t.compare(&img, &mut quiet).unwrap().is_none(), "vùng khóa không được đổi");
+    let new = Image { segs: vec![(FLASH, full[..0x1800].to_vec())] };
+    for img in [&new, &img] {
+        let mut done = None;
+        t.without_wrp(|t| {
+            done = Some(t.program(img, verify(), &mut quiet));
+            t.link.reset(ResetKind::System, true).unwrap();
+        })
+        .unwrap();
+        done.unwrap().unwrap();
+        assert!(t.compare(img, &mut quiet).unwrap().is_none());
+        assert_eq!(flash::read_options(&mut *t.link, &t.info).unwrap(), lock);
+    }
+    t.without_wrp(|t| t.link.reset(ResetKind::System, false).unwrap()).unwrap();
+    assert!(!t.link.halted().unwrap(), "chương trình phải chạy tiếp sau khi trả lại khóa");
+    flash::write_options(&mut *t.link, &t.info, &old).unwrap();
+    assert_eq!(flash::read_options(&mut *t.link, &t.info).unwrap(), old);
     drop(t);
     drop(keep);
 }

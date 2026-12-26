@@ -45,19 +45,17 @@ Chưa thử: Automatic Mode với nhiều board, gõ khi màn hình đặt tỉ 
 
 ## Kiểm tra tay với board
 
-Đã làm ngày 25/12/2026, một board STM32F051R8, ST-LINK/V2 firmware V2J25S0, gcc 14.2, giao diện chạy trên Xvfb:
+Đã làm ngày 25/12/2026 và làm lại phần chính ngày 26/12/2026, một board STM32F051R8, ST-LINK/V2 firmware V2J25S0, gcc 14.2, giao diện chạy trên Xvfb:
 
 | Phần | Kết quả |
 |---|---|
-| `board.rs` | qua: kết nối ba kiểu, RAM, ghi kín 64 KB (khoảng 5 giây), xóa trang, sửa tại chỗ, 4 breakpoint, 300 lệnh bước khớp chip ảo, option bytes, 5 kHz, watchdog đang chạy |
+| `board.rs` | qua: kết nối ba kiểu, RAM, ghi kín 64 KB (khoảng 5 giây), xóa trang, sửa tại chỗ, 4 breakpoint, 300 lệnh bước khớp chip ảo, option bytes, 5 kHz, watchdog đang chạy; Hardware Reset qua chân NRST (xem cờ trong `RCC_CSR`), nạp khi flash đang khóa ghi rồi trả lại khóa |
 | CoIDE | Build, Program Download, Flash Erase; debug: dừng ở main, Step Into/Over/Return, breakpoint, Run, Suspend, Reset, Run to Line, Registers, Peripherals GPIOC, Semihosting, Step Over qua dòng chờ ngắt TIM3, Terminate |
-| ST-LINK Utility | Connect, Program && Verify, Compare, MCU Core, Option Bytes, LiveUpdate, Erase Chip, Disconnect, đóng cửa sổ khi đang kết nối, báo đầu dò đang bận |
+| ST-LINK Utility | Connect, Program && Verify, nạp khi flash đang khóa ghi (hỏi, mở khóa, nạp, khóa lại), Compare, MCU Core, Option Bytes, LiveUpdate, Erase Chip, Disconnect, đóng cửa sổ khi đang kết nối, báo đầu dò đang bận |
 | ST-LINK_CLI | `-List`, `-c`, `-r32`, `-w32`, `-P`, `-V`, `-Dump`, `-CmpFile`, `-OB`, `-rOB`, `-ME`, `-Rst`, `-SCore`, `-TVolt` |
 | Hercules | chưa, vì board không có cổng COM |
 
-Các thay đổi ngày 26/12/2026 trong `stm32-core` (Hardware Reset, mở rồi trả lại khóa ghi khi nạp) mới thử với chip ảo, vì lúc đó board không cắm.
-
-Còn phải làm: chạy lại `board.rs` với bản hiện tại, Hercules với USB-UART ở 9600, ST-LINK firmware từ J26, so nhật ký với bản Windows từng dòng.
+Còn phải làm: Hercules với USB-UART ở 9600, ST-LINK firmware từ J26, so nhật ký với bản Windows từng dòng.
 
 Với board khác thì làm lại theo thứ tự:
 
