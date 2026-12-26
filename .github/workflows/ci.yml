@@ -1,0 +1,24 @@
+name: Kiểm tra
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal
+      - run: sudo apt-get update && sudo apt-get install -y gcc-arm-none-eabi libnewlib-arm-none-eabi
+      - name: Build (cảnh báo là lỗi)
+        run: cargo build --workspace --all-targets --locked
+        env:
+          RUSTFLAGS: -D warnings
+      - name: Test, gồm cả kiểm tra tài liệu còn khớp với code
+        run: cargo test --workspace --locked
+        env:
+          RUSTFLAGS: -D warnings
+      - name: Không để lọt file của hãng khác vào repo
+        run: |
+          ! git ls-files | grep -iE '\.(exe|dll|ico|bmp|gif|jar|class|svd|flm|zip)$'

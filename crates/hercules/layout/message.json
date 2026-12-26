@@ -1,0 +1,38 @@
+{
+ "id": "MessageForm",
+ "kind": "form",
+ "x": 270,
+ "y": 130,
+ "w": 431,
+ "h": 88,
+ "text": "Heracles Setup",
+ "children": [
+  {
+   "id": "Label1",
+   "kind": "label",
+   "x": 16,
+   "y": 24,
+   "w": 393,
+   "h": 13,
+   "text": "You must reset or turn off and on module to change mode take effect"
+  },
+  {
+   "id": "Button1",
+   "kind": "button",
+   "x": 168,
+   "y": 48,
+   "w": 75,
+   "h": 25,
+   "text": "OK"
+  },
+  {
+   "id": "CheckBox1",
+   "kind": "check",
+   "x": 264,
+   "y": 48,
+   "w": 161,
+   "h": 17,
+   "text": "Do't show this dialog again"
+  }
+ ]
+}

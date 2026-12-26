@@ -1,0 +1,198 @@
+{
+ "id": "main",
+ "kind": "form",
+ "text": "STM32 ST-LINK Utility",
+ "x": 0,
+ "y": 0,
+ "w": 816,
+ "h": 507,
+ "children": [
+  {
+   "id": "s10",
+   "kind": "group",
+   "x": 5,
+   "y": 32,
+   "w": 467,
+   "h": 54,
+   "text": "Memory display"
+  },
+  {
+   "id": "s1",
+   "kind": "label",
+   "x": 21,
+   "y": 58,
+   "w": 48,
+   "h": 13,
+   "text": "Address:"
+  },
+  {
+   "id": "1119",
+   "kind": "combo",
+   "x": 71,
+   "y": 54,
+   "w": 93,
+   "h": 21,
+   "editable": true,
+   "items": [
+    "0x08000000"
+   ]
+  },
+  {
+   "id": "s5",
+   "kind": "label",
+   "x": 170,
+   "y": 58,
+   "w": 30,
+   "h": 13,
+   "text": "Size:"
+  },
+  {
+   "id": "1024",
+   "kind": "edit",
+   "x": 200,
+   "y": 54,
+   "w": 90,
+   "h": 20,
+   "align": "center",
+   "text": "0x1000"
+  },
+  {
+   "id": "s9",
+   "kind": "label",
+   "x": 302,
+   "y": 58,
+   "w": 62,
+   "h": 13,
+   "text": "Data Width:"
+  },
+  {
+   "id": "1055",
+   "kind": "combo",
+   "x": 365,
+   "y": 54,
+   "w": 65,
+   "h": 21,
+   "items": [
+    "8 bits",
+    "16 bits",
+    "32 bits"
+   ]
+  },
+  {
+   "id": "1039",
+   "kind": "custom",
+   "x": 481,
+   "y": 34,
+   "w": 319,
+   "h": 60,
+   "anchors": [
+    "left",
+    "top",
+    "right"
+   ]
+  },
+  {
+   "id": "1085",
+   "kind": "tabs",
+   "x": 5,
+   "y": 88,
+   "w": 700,
+   "h": 20,
+   "items": [
+    "Device Memory",
+    "Binary File"
+   ]
+  },
+  {
+   "id": "1136",
+   "kind": "check",
+   "x": 722,
+   "y": 96,
+   "w": 77,
+   "h": 13,
+   "text": "LiveUpdate",
+   "anchors": [
+    "right",
+    "top"
+   ],
+   "enabled": false
+  },
+  {
+   "id": "1121",
+   "kind": "custom",
+   "x": 6,
+   "y": 109,
+   "w": 794,
+   "h": 17,
+   "anchors": [
+    "left",
+    "top",
+    "right"
+   ]
+  },
+  {
+   "id": "1071",
+   "kind": "custom",
+   "x": 6,
+   "y": 125,
+   "w": 794,
+   "h": 206,
+   "anchors": [
+    "left",
+    "top",
+    "right",
+    "bottom"
+   ]
+  },
+  {
+   "id": "1088",
+   "kind": "memo",
+   "x": 6,
+   "y": 334,
+   "w": 796,
+   "h": 130,
+   "anchors": [
+    "left",
+    "right",
+    "bottom"
+   ]
+  },
+  {
+   "id": "1001",
+   "kind": "custom",
+   "x": 5,
+   "y": 469,
+   "w": 264,
+   "h": 28,
+   "anchors": [
+    "left",
+    "bottom"
+   ]
+  },
+  {
+   "id": "1002",
+   "kind": "custom",
+   "x": 272,
+   "y": 469,
+   "w": 264,
+   "h": 28,
+   "anchors": [
+    "left",
+    "bottom"
+   ]
+  },
+  {
+   "id": "1006",
+   "kind": "custom",
+   "x": 539,
+   "y": 469,
+   "w": 264,
+   "h": 28,
+   "anchors": [
+    "left",
+    "right",
+    "bottom"
+   ]
+  }
+ ]
+}

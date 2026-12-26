@@ -1,0 +1,58 @@
+{
+ "id": "address",
+ "kind": "form",
+ "text": "Memory start address",
+ "x": 0,
+ "y": 0,
+ "w": 308,
+ "h": 75,
+ "children": [
+  {
+   "id": "1",
+   "kind": "button",
+   "x": 222,
+   "y": 11,
+   "w": 75,
+   "h": 23,
+   "text": "OK",
+   "default": true
+  },
+  {
+   "id": "2",
+   "kind": "button",
+   "x": 222,
+   "y": 39,
+   "w": 75,
+   "h": 23,
+   "text": "Cancel"
+  },
+  {
+   "id": "s2",
+   "kind": "label",
+   "x": 23,
+   "y": 31,
+   "w": 69,
+   "h": 13,
+   "text": "Start address :",
+   "group": true
+  },
+  {
+   "id": "1065",
+   "kind": "edit",
+   "x": 99,
+   "y": 29,
+   "w": 98,
+   "h": 21
+  },
+  {
+   "id": "s4",
+   "kind": "label",
+   "x": 23,
+   "y": 11,
+   "w": 189,
+   "h": 16,
+   "text": "Please specify the starting address:",
+   "group": true
+  }
+ ]
+}

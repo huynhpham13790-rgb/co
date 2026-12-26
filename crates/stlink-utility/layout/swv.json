@@ -1,0 +1,93 @@
+{
+ "id": "swv",
+ "kind": "form",
+ "text": "Serial Wire Viewer",
+ "x": 0,
+ "y": 0,
+ "w": 542,
+ "h": 315,
+ "children": [
+  {
+   "id": "1160",
+   "kind": "memo",
+   "x": 6,
+   "y": 81,
+   "w": 530,
+   "h": 200
+  },
+  {
+   "id": "1165",
+   "kind": "group",
+   "x": 6,
+   "y": 11,
+   "w": 530,
+   "h": 47,
+   "text": "Settings"
+  },
+  {
+   "id": "1161",
+   "kind": "edit",
+   "x": 114,
+   "y": 29,
+   "w": 92,
+   "h": 20
+  },
+  {
+   "id": "s3",
+   "kind": "label",
+   "x": 23,
+   "y": 33,
+   "w": 90,
+   "h": 13,
+   "text": "System clock (Hz):",
+   "group": true
+  },
+  {
+   "id": "1164",
+   "kind": "button",
+   "x": 461,
+   "y": 26,
+   "w": 65,
+   "h": 24,
+   "text": "Start",
+   "default": true
+  },
+  {
+   "id": "1166",
+   "kind": "label",
+   "x": 6,
+   "y": 62,
+   "w": 530,
+   "h": 16,
+   "text": "Static",
+   "group": true
+  },
+  {
+   "id": "s6",
+   "kind": "label",
+   "x": 216,
+   "y": 33,
+   "w": 68,
+   "h": 13,
+   "text": "Stimulus port:",
+   "group": true
+  },
+  {
+   "id": "1077",
+   "kind": "combo",
+   "x": 285,
+   "y": 29,
+   "w": 65,
+   "h": 21
+  },
+  {
+   "id": "1163",
+   "kind": "button",
+   "x": 471,
+   "y": 284,
+   "w": 65,
+   "h": 24,
+   "text": "Clear"
+  }
+ ]
+}

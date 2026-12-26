@@ -1,0 +1,16 @@
+[package]
+name = "coide"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+winkit.workspace = true
+stm32-core.workspace = true
+eframe.workspace = true
+egui.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true
+quick-xml = "0.43"

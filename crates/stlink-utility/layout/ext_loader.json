@@ -1,0 +1,37 @@
+{
+ "id": "ext_loader",
+ "kind": "form",
+ "text": "Add External Loader",
+ "x": 0,
+ "y": 0,
+ "w": 569,
+ "h": 288,
+ "children": [
+  {
+   "id": "1156",
+   "kind": "list",
+   "x": 11,
+   "y": 11,
+   "w": 548,
+   "h": 234
+  },
+  {
+   "id": "1157",
+   "kind": "button",
+   "x": 404,
+   "y": 250,
+   "w": 77,
+   "h": 26,
+   "text": "Validate"
+  },
+  {
+   "id": "1158",
+   "kind": "button",
+   "x": 482,
+   "y": 250,
+   "w": 77,
+   "h": 26,
+   "text": "Deselect All"
+  }
+ ]
+}

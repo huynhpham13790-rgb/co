@@ -1,0 +1,286 @@
+{
+ "id": "settings",
+ "kind": "form",
+ "text": "Settings",
+ "x": 0,
+ "y": 0,
+ "w": 383,
+ "h": 520,
+ "children": [
+  {
+   "id": "1",
+   "kind": "button",
+   "x": 111,
+   "y": 486,
+   "w": 75,
+   "h": 23,
+   "text": "OK",
+   "default": true
+  },
+  {
+   "id": "2",
+   "kind": "button",
+   "x": 198,
+   "y": 486,
+   "w": 75,
+   "h": 23,
+   "text": "Cancel"
+  },
+  {
+   "id": "1075",
+   "kind": "radio",
+   "x": 42,
+   "y": 244,
+   "w": 45,
+   "h": 16,
+   "text": "JTAG",
+   "group": true
+  },
+  {
+   "id": "1076",
+   "kind": "radio",
+   "x": 104,
+   "y": 244,
+   "w": 44,
+   "h": 16,
+   "text": "SWD"
+  },
+  {
+   "id": "s4",
+   "kind": "group",
+   "x": 21,
+   "y": 224,
+   "w": 341,
+   "h": 47,
+   "text": "Port"
+  },
+  {
+   "id": "1077",
+   "kind": "combo",
+   "x": 108,
+   "y": 169,
+   "w": 165,
+   "h": 21,
+   "enabled": false
+  },
+  {
+   "id": "1111",
+   "kind": "label",
+   "x": 108,
+   "y": 151,
+   "w": 155,
+   "h": 16,
+   "text": "Select supply target voltage",
+   "group": true
+  },
+  {
+   "id": "1123",
+   "kind": "combo",
+   "x": 29,
+   "y": 336,
+   "w": 140,
+   "h": 21
+  },
+  {
+   "id": "s8",
+   "kind": "group",
+   "x": 21,
+   "y": 310,
+   "w": 341,
+   "h": 60,
+   "text": "Mode"
+  },
+  {
+   "id": "1094",
+   "kind": "check",
+   "x": 176,
+   "y": 332,
+   "w": 180,
+   "h": 28,
+   "text": "Enable debug in Low power mode"
+  },
+  {
+   "id": "s10",
+   "kind": "group",
+   "x": 11,
+   "y": 8,
+   "w": 362,
+   "h": 98,
+   "text": "ST-LINK"
+  },
+  {
+   "id": "1177",
+   "kind": "combo",
+   "x": 18,
+   "y": 39,
+   "w": 255,
+   "h": 21
+  },
+  {
+   "id": "s12",
+   "kind": "label",
+   "x": 18,
+   "y": 24,
+   "w": 68,
+   "h": 13,
+   "text": "Serial Number",
+   "group": true
+  },
+  {
+   "id": "1178",
+   "kind": "edit",
+   "x": 108,
+   "y": 80,
+   "w": 165,
+   "h": 20,
+   "align": "center",
+   "enabled": false
+  },
+  {
+   "id": "1179",
+   "kind": "edit",
+   "x": 108,
+   "y": 127,
+   "w": 249,
+   "h": 20,
+   "align": "center",
+   "enabled": false
+  },
+  {
+   "id": "s15",
+   "kind": "group",
+   "x": 11,
+   "y": 111,
+   "w": 362,
+   "h": 89,
+   "text": "STM32 Target Information"
+  },
+  {
+   "id": "s16",
+   "kind": "group",
+   "x": 11,
+   "y": 206,
+   "w": 362,
+   "h": 172,
+   "text": "Connection settings"
+  },
+  {
+   "id": "1180",
+   "kind": "button",
+   "x": 287,
+   "y": 37,
+   "w": 75,
+   "h": 23,
+   "text": "Refresh"
+  },
+  {
+   "id": "1195",
+   "kind": "combo",
+   "x": 240,
+   "y": 241,
+   "w": 96,
+   "h": 21
+  },
+  {
+   "id": "s19",
+   "kind": "label",
+   "x": 170,
+   "y": 244,
+   "w": 51,
+   "h": 13,
+   "text": "Frequency",
+   "group": true
+  },
+  {
+   "id": "s20",
+   "kind": "label",
+   "x": 18,
+   "y": 83,
+   "w": 81,
+   "h": 13,
+   "text": "Firmware Version",
+   "group": true
+  },
+  {
+   "id": "s21",
+   "kind": "group",
+   "x": 11,
+   "y": 426,
+   "w": 362,
+   "h": 44,
+   "text": "Log File"
+  },
+  {
+   "id": "1189",
+   "kind": "check",
+   "x": 23,
+   "y": 445,
+   "w": 143,
+   "h": 16,
+   "text": "Generate Trace LOG File"
+  },
+  {
+   "id": "1213",
+   "kind": "button",
+   "x": 221,
+   "y": 439,
+   "w": 134,
+   "h": 23,
+   "text": "Open Containing Folder"
+  },
+  {
+   "id": "1112",
+   "kind": "label",
+   "x": 18,
+   "y": 171,
+   "w": 81,
+   "h": 16,
+   "text": "Target Voltage",
+   "group": true
+  },
+  {
+   "id": "1114",
+   "kind": "label",
+   "x": 18,
+   "y": 138,
+   "w": 62,
+   "h": 16,
+   "text": "Target",
+   "group": true
+  },
+  {
+   "id": "s26",
+   "kind": "group",
+   "x": 11,
+   "y": 384,
+   "w": 362,
+   "h": 44,
+   "text": "Reset Mode"
+  },
+  {
+   "id": "1124",
+   "kind": "combo",
+   "x": 108,
+   "y": 397,
+   "w": 182,
+   "h": 21
+  },
+  {
+   "id": "s28",
+   "kind": "group",
+   "x": 21,
+   "y": 271,
+   "w": 341,
+   "h": 39,
+   "text": "Access Port"
+  },
+  {
+   "id": "1196",
+   "kind": "combo",
+   "x": 113,
+   "y": 283,
+   "w": 159,
+   "h": 21
+  }
+ ]
+}

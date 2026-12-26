@@ -1,0 +1,76 @@
+{
+ "id": "ext_range",
+ "kind": "form",
+ "text": "External memory read range",
+ "x": 0,
+ "y": 0,
+ "w": 308,
+ "h": 85,
+ "children": [
+  {
+   "id": "1",
+   "kind": "button",
+   "x": 222,
+   "y": 23,
+   "w": 75,
+   "h": 23,
+   "text": "OK",
+   "default": true
+  },
+  {
+   "id": "2",
+   "kind": "button",
+   "x": 222,
+   "y": 46,
+   "w": 75,
+   "h": 23,
+   "text": "Cancel"
+  },
+  {
+   "id": "s2",
+   "kind": "label",
+   "x": 29,
+   "y": 26,
+   "w": 69,
+   "h": 13,
+   "text": "Start address :",
+   "group": true
+  },
+  {
+   "id": "1171",
+   "kind": "edit",
+   "x": 105,
+   "y": 23,
+   "w": 98,
+   "h": 21
+  },
+  {
+   "id": "s4",
+   "kind": "label",
+   "x": 17,
+   "y": 5,
+   "w": 201,
+   "h": 16,
+   "text": "Please specify the start and end address:",
+   "group": true
+  },
+  {
+   "id": "s5",
+   "kind": "label",
+   "x": 71,
+   "y": 50,
+   "w": 27,
+   "h": 13,
+   "text": "Size :",
+   "group": true
+  },
+  {
+   "id": "1172",
+   "kind": "edit",
+   "x": 105,
+   "y": 47,
+   "w": 98,
+   "h": 21
+  }
+ ]
+}

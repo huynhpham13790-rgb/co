@@ -1,0 +1,190 @@
+{
+ "id": "download",
+ "kind": "form",
+ "text": "Download",
+ "x": 0,
+ "y": 0,
+ "w": 459,
+ "h": 291,
+ "children": [
+  {
+   "id": "2",
+   "kind": "button",
+   "x": 230,
+   "y": 260,
+   "w": 75,
+   "h": 23,
+   "text": "Cancel"
+  },
+  {
+   "id": "1",
+   "kind": "button",
+   "x": 153,
+   "y": 260,
+   "w": 75,
+   "h": 23,
+   "text": "Start",
+   "default": true
+  },
+  {
+   "id": "1059",
+   "kind": "progress",
+   "x": 11,
+   "y": 172,
+   "w": 438,
+   "h": 28,
+   "text": "Progress1"
+  },
+  {
+   "id": "s3",
+   "kind": "label",
+   "x": 20,
+   "y": 15,
+   "w": 65,
+   "h": 16,
+   "text": "Start address",
+   "group": true
+  },
+  {
+   "id": "1065",
+   "kind": "edit",
+   "x": 93,
+   "y": 11,
+   "w": 87,
+   "h": 20
+  },
+  {
+   "id": "1072",
+   "kind": "label",
+   "x": 11,
+   "y": 154,
+   "w": 318,
+   "h": 15,
+   "text": "Click \"Program\" to start programming.",
+   "group": true
+  },
+  {
+   "id": "3",
+   "kind": "button",
+   "x": 377,
+   "y": 34,
+   "w": 71,
+   "h": 23,
+   "text": "Browse"
+  },
+  {
+   "id": "1106",
+   "kind": "label",
+   "x": 11,
+   "y": 154,
+   "w": 438,
+   "h": 15,
+   "text": "Note: Make sure that the correct supply voltage is selected in Target->Settings menu. ",
+   "visible": false,
+   "group": true
+  },
+  {
+   "id": "1073",
+   "kind": "edit",
+   "x": 93,
+   "y": 37,
+   "w": 282,
+   "h": 20,
+   "readonly": true
+  },
+  {
+   "id": "s9",
+   "kind": "label",
+   "x": 21,
+   "y": 41,
+   "w": 59,
+   "h": 16,
+   "text": "File path",
+   "group": true
+  },
+  {
+   "id": "1094",
+   "kind": "check",
+   "x": 96,
+   "y": 228,
+   "w": 140,
+   "h": 13,
+   "text": "Reset after programming"
+  },
+  {
+   "id": "1173",
+   "kind": "radio",
+   "x": 96,
+   "y": 124,
+   "w": 140,
+   "h": 16,
+   "text": "Verify while programming",
+   "enabled": false,
+   "group": true
+  },
+  {
+   "id": "1174",
+   "kind": "radio",
+   "x": 264,
+   "y": 124,
+   "w": 137,
+   "h": 16,
+   "text": "Verify after programming",
+   "enabled": false
+  },
+  {
+   "id": "s13",
+   "kind": "group",
+   "x": 11,
+   "y": 109,
+   "w": 438,
+   "h": 39,
+   "text": "Verification"
+  },
+  {
+   "id": "1189",
+   "kind": "check",
+   "x": 264,
+   "y": 228,
+   "w": 156,
+   "h": 16,
+   "text": "Full Flash memory Checksum"
+  },
+  {
+   "id": "s15",
+   "kind": "group",
+   "x": 11,
+   "y": 65,
+   "w": 438,
+   "h": 39,
+   "text": "Extra options"
+  },
+  {
+   "id": "1096",
+   "kind": "check",
+   "x": 96,
+   "y": 81,
+   "w": 104,
+   "h": 16,
+   "text": "Skip Flash Erase"
+  },
+  {
+   "id": "1217",
+   "kind": "check",
+   "x": 264,
+   "y": 81,
+   "w": 173,
+   "h": 16,
+   "text": "Skip Flash Protection verification"
+  },
+  {
+   "id": "s18",
+   "kind": "group",
+   "x": 11,
+   "y": 210,
+   "w": 438,
+   "h": 42,
+   "text": "After programming"
+  }
+ ]
+}

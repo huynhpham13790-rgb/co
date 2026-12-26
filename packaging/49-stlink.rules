@@ -1,0 +1,6 @@
+# Cho người dùng đang ngồi ở máy (và nhóm plugdev) dùng ST-LINK mà không cần sudo.
+# V1, V2, V2-1 và V3 của STMicroelectronics.
+SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="3744", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="3748", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="374[a-f]", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="375[2-7]", MODE="0660", GROUP="plugdev", TAG+="uaccess"
